@@ -1,0 +1,23 @@
+name: Feature Request
+description: Suggest an improvement, parser format, or UX enhancement
+title: "feat(<scope>): <short description>"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What capability or improvement would you like to see?
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Use case / motivation
+      description: Describe the workflow or stream format limitation this solves.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Proposed behavior or design notes (optional)
