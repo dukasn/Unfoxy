@@ -50,9 +50,13 @@ jobs:
       - name: Export merged release notes
         if: steps.proposal.outputs.merged == '1'
         run: mise exec -- evin run --verbose release:notes
-      - name: Build and stage release archives
+      - name: Build, sign via AMO, and stage release archives
         if: steps.proposal.outputs.merged == '1'
-        run: mise exec -- evin run --verbose release:archives
+        env:
+          AMO_CHANNEL: unlisted
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: mise exec -- evin run --verbose release:signed-archives
       - name: Create annotated tag and publish GitHub Release
         if: steps.proposal.outputs.merged == '1'
         run: mise exec -- evin run --verbose release:pub:merged

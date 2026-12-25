@@ -2,6 +2,7 @@
 set -euo pipefail
 
 VERSION="${1:-${RELEASE_VERSION:-}}"
+MODE="${2:-}"
 if [ -z "$VERSION" ]; then
   VERSION="$(json -g version package.json)"
 fi
@@ -10,10 +11,34 @@ rm -rf target/release-archives
 mkdir -p target/release-archives
 
 ZIP_SRC="packages/extension/web-ext-artifacts/unfoxy-${VERSION}.zip"
-XPI_SRC="packages/extension/web-ext-artifacts/unfoxy-${VERSION}.xpi"
-
 assert [ -f "$ZIP_SRC" ] "missing packaged zip artifact: $ZIP_SRC"
-assert [ -f "$XPI_SRC" ] "missing packaged xpi artifact: $XPI_SRC"
+
+if [ "$MODE" = "--signed" ] || [ "${REQUIRE_SIGNED_XPI:-0}" = "1" ]; then
+  XPI_SRC="$(node -e '
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const dir = "packages/extension/web-ext-artifacts/signed";
+    const entries = fs.existsSync(dir)
+      ? fs.readdirSync(dir).filter((f) => f.endsWith(".xpi"))
+      : [];
+    if (entries.length !== 1) {
+      throw new Error(`expected exactly 1 signed .xpi in ${dir}/, found ${entries.length}`);
+    }
+    const file = path.join(dir, entries[0]);
+    const buf = fs.readFileSync(file);
+    if (buf.byteLength < 100 || buf[0] !== 0x50 || buf[1] !== 0x4b) {
+      throw new Error("Invalid XPI ZIP header: " + file);
+    }
+    if (!buf.includes(Buffer.from("META-INF/mozilla.rsa"))) {
+      throw new Error("Expected Mozilla AMO signature (META-INF/mozilla.rsa) inside " + file);
+    }
+    console.error("[stage-archives] Verified Mozilla signature in", file);
+    process.stdout.write(file);
+  ')"
+else
+  XPI_SRC="packages/extension/web-ext-artifacts/unfoxy-${VERSION}.xpi"
+  assert [ -f "$XPI_SRC" ] "missing packaged xpi artifact: $XPI_SRC"
+fi
 
 cp "$ZIP_SRC" "target/release-archives/unfoxy-${VERSION}.zip"
 cp "$XPI_SRC" "target/release-archives/unfoxy-${VERSION}.xpi"

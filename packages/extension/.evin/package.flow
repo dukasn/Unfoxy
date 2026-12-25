@@ -64,11 +64,23 @@ tasks:
     description: "Sign and build a Mozilla AMO-signed .xpi via web-ext sign"
     presets: [node]
     env: [AMO_CHANNEL, AMO_JWT_ISSUER, AMO_JWT_SECRET]
-    needs: [lint-prod]
+    needs: [zip]
     steps:
       - run: |
-          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+          if [ -z "${AMO_JWT_ISSUER:-}" ] || [ -z "${AMO_JWT_SECRET:-}" ]; then
             echo "AMO_JWT_ISSUER and AMO_JWT_SECRET must be set to sign via Mozilla AMO." >&2
             exit 1
           fi
-          npx web-ext sign --source-dir dist --artifacts-dir web-ext-artifacts --channel "$AMO_CHANNEL" --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
+          CHANNEL="${AMO_CHANNEL:-unlisted}"
+          SIGNED_DIR="web-ext-artifacts/signed"
+          rm -rf "$SIGNED_DIR"
+          mkdir -p "$SIGNED_DIR"
+          SOURCE_ARGS=""
+          if git -C ../.. rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+            SOURCE_ZIP="web-ext-artifacts/source-archive.zip"
+            rm -f "$SOURCE_ZIP"
+            git -C ../.. archive --format=zip -o "packages/extension/$SOURCE_ZIP" HEAD
+            SOURCE_ARGS="--upload-source-code $SOURCE_ZIP"
+          fi
+          # shellcheck disable=SC2086
+          npx web-ext sign --no-input --source-dir dist --artifacts-dir "$SIGNED_DIR" --channel "$CHANNEL" --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --timeout 600000 --approval-timeout 900000 $SOURCE_ARGS

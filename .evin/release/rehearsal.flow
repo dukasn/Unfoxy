@@ -12,6 +12,14 @@ tasks:
     steps:
       - run: esh scripts/release/stage-archives.esh "$RELEASE_VERSION"
 
+  signed-archives:
+    stage: Publish
+    description: "Sign the extension via Mozilla AMO and stage verified .zip/.xpi release archives"
+    env: [AMO_CHANNEL, AMO_JWT_ISSUER, AMO_JWT_SECRET, RELEASE_VERSION]
+    needs: [typecheck, test, extension:pkg:sign]
+    steps:
+      - run: esh scripts/release/stage-archives.esh "$RELEASE_VERSION" --signed
+
   rehearse:
     stage: Package
     description: "Rehearse changelog generation and verify clean release archives without publishing"
