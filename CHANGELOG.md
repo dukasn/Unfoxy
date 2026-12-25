@@ -1,6 +1,20 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [v0.1.1]
+
+### Bug Fixes
+
+- **release:** reset unpublished 0.1.1 version state to 0.1.0
+- **release:** match workspace version during bump
+- **release:** pass AMO secrets through evin env and fix esh sign args
+- **extension:** remove bundle import and version lint warnings
+- **release:** sign release xpi via amo unlisted channel
+
+### Documentation
+
+- **repo:** add README, contributing, security, and GitHub templates
+
 ## [v0.1.0]
 
 ### Bug Fixes
