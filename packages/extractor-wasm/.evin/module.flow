@@ -1,0 +1,18 @@
+#!evin/v1
+module:
+  name: extractor-wasm
+
+tasks:
+  typecheck:
+    stage: Check
+    description: "Type-check @unfoxy/extractor-wasm"
+    presets: [node]
+    needs: [extractor:typecheck]
+    run: npm run typecheck
+
+  build:
+    stage: Build
+    description: "Build @unfoxy/extractor-wasm outputs"
+    presets: [node]
+    needs: [typecheck]
+    run: npm run build

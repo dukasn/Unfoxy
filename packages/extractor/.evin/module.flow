@@ -1,0 +1,18 @@
+#!evin/v1
+module:
+  name: extractor
+
+tasks:
+  typecheck:
+    stage: Check
+    description: "Type-check @unfoxy/extractor"
+    presets: [node]
+    needs: [shared:typecheck]
+    run: npm run typecheck
+
+  build:
+    stage: Build
+    description: "Build @unfoxy/extractor outputs"
+    presets: [node]
+    needs: [typecheck]
+    run: npm run build
