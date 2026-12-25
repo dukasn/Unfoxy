@@ -75,12 +75,11 @@ tasks:
           SIGNED_DIR="web-ext-artifacts/signed"
           rm -rf "$SIGNED_DIR"
           mkdir -p "$SIGNED_DIR"
-          SOURCE_ARGS=""
           if git -C ../.. rev-parse --is-inside-work-tree >/dev/null 2>&1; then
             SOURCE_ZIP="web-ext-artifacts/source-archive.zip"
             rm -f "$SOURCE_ZIP"
             git -C ../.. archive --format=zip -o "packages/extension/$SOURCE_ZIP" HEAD
-            SOURCE_ARGS="--upload-source-code $SOURCE_ZIP"
+            npx web-ext sign --no-input --source-dir dist --artifacts-dir "$SIGNED_DIR" --channel "$CHANNEL" --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --timeout 600000 --approval-timeout 900000 --upload-source-code "$SOURCE_ZIP"
+          else
+            npx web-ext sign --no-input --source-dir dist --artifacts-dir "$SIGNED_DIR" --channel "$CHANNEL" --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --timeout 600000 --approval-timeout 900000
           fi
-          # shellcheck disable=SC2086
-          npx web-ext sign --no-input --source-dir dist --artifacts-dir "$SIGNED_DIR" --channel "$CHANNEL" --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --timeout 600000 --approval-timeout 900000 $SOURCE_ARGS

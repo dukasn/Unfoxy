@@ -22,19 +22,16 @@
     },
     "AMO_CHANNEL": {
       "type": "string",
-      "default": "unlisted",
       "description": "Mozilla AMO signing channel (unlisted or listed)",
       "stages": ["Publish"]
     },
     "AMO_JWT_ISSUER": {
       "type": "secret",
-      "default": "",
       "description": "Mozilla AMO API JWT issuer key for web-ext sign",
       "stages": ["Publish"]
     },
     "AMO_JWT_SECRET": {
       "type": "secret",
-      "default": "",
       "description": "Mozilla AMO API JWT secret for web-ext sign",
       "stages": ["Publish"]
     }
