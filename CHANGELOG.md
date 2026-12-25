@@ -1,17 +1,6 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## [v0.1.1]
-
-### Bug Fixes
-
-- **extension:** remove bundle import and version lint warnings
-- **release:** sign release xpi via amo unlisted channel
-
-### Documentation
-
-- **repo:** add README, contributing, security, and GitHub templates
-
 ## [v0.1.0]
 
 ### Bug Fixes

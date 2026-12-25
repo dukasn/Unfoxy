@@ -1,7 +1,7 @@
 #!evin/v1
 workspace:
   name: unfoxy
-  version: "0.1.1"
+  version: "0.1.0"
   policy: ".evin/policy.json"
   execution: parallel
   install_hint: "mise install"
