@@ -1,0 +1,162 @@
+#!evin/v1
+workspace:
+  name: unfoxy
+  version: "0.1.0"
+  policy: ".evin/policy.json"
+  execution: parallel
+  install_hint: "mise install"
+  hook_runner:
+    command: mise
+    args: [exec, --, evin]
+  modules:
+    - packages/shared
+    - packages/parser
+    - packages/extractor
+    - packages/extractor-wasm
+    - packages/muxer
+    - packages/extension
+
+stages:
+  - Setup
+  - Check
+  - Test
+  - Build
+  - Package
+  - Release
+  - Publish
+  - Dev
+
+expose:
+  - install
+  - typecheck
+  - check
+  - test
+  - build
+  - package
+  - changelog
+  - version
+  - release
+  - sign
+  - dev
+
+tasks:
+  install:
+    stage: Setup
+    description: "Install npm workspace dependencies"
+    presets: [node]
+    steps:
+      - run: npm install
+
+  typecheck:
+    stage: Check
+    description: "Incrementally type-check all workspace project references with tsc -b"
+    presets: [node]
+    steps:
+      - run: npx tsc -b
+
+  check:
+    stage: Check
+    description: "Run workspace typechecks and Firefox extension manifest lint"
+    needs: [typecheck, extension:lint]
+    on:
+      hooks: [pre-commit]
+    steps:
+      - run: echo "All workspace checks passed"
+
+  test:
+    stage: Test
+    description: "Run unit tests across workspace packages"
+    presets: [node]
+    steps:
+      - run: npm test
+
+  build:
+    stage: Build
+    description: "Type-check workspaces and bundle the Firefox extension"
+    needs: [typecheck, extension:build]
+    steps:
+      - run: echo "Unfoxy build complete"
+
+  package:
+    stage: Package
+    description: "Type-check, test, build production bundle, lint, and package .zip/.xpi artifacts"
+    needs: [typecheck, test, extension:pkg:verify]
+    steps:
+      - run: echo "Unfoxy extension packaged in packages/extension/web-ext-artifacts/"
+
+  changelog:
+    stage: Release
+    description: "Generate or refresh CHANGELOG.md from Git history including unreleased changes"
+    steps:
+      - uses: evin/changelog@v1
+        with:
+          path: CHANGELOG.md
+          include_unreleased: true
+          show_scopes: true
+          show_hashes: false
+
+  version:
+    stage: Release
+    description: "Compute next SemVer from Conventional Commits and stage synced version updates"
+    needs: [check, test]
+    steps:
+      - uses: evin/version-bumper@v1
+        with:
+          initial_version: "0.1.0"
+          files:
+            - package.json
+            - packages/shared/package.json
+            - packages/parser/package.json
+            - packages/extractor/package.json
+            - packages/extractor-wasm/package.json
+            - packages/muxer/package.json
+            - packages/extension/package.json
+            - path: packages/extension/public/manifest.json
+              match: '"version":\s*"([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)"'
+              write: '"version": "${version}"'
+            - path: .evin/workspace.flow
+              match: 'version: "([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)"'
+              write: 'version: "${version}"'
+          git:
+            commit: true
+            tag: true
+            defer: true
+
+  release-changelog:
+    stage: Release
+    description: "Update CHANGELOG.md for the calculated release version"
+    needs: [version]
+    steps:
+      - uses: evin/changelog@v1
+        with:
+          path: CHANGELOG.md
+          version: "${version.version}"
+          include_unreleased: false
+          show_scopes: true
+          show_hashes: false
+
+  release:
+    stage: Release
+    description: "Verify workspace, bump versions, update CHANGELOG.md, and create release commit and annotated tag"
+    needs: [version, release-changelog]
+    steps:
+      - uses: evin/git-release@v1
+        with:
+          enabled: "${version.changed}"
+          stage: all
+          message: "chore(release): ${version.version}"
+          tag: "${version.tag}"
+
+  sign:
+    stage: Publish
+    description: "Type-check, test, build production bundle, lint, and sign .xpi through Mozilla AMO"
+    needs: [typecheck, test, extension:pkg:sign]
+    steps:
+      - run: echo "Unfoxy signed extension artifacts ready"
+
+  dev:
+    stage: Dev
+    description: "Watch-bundle the extension and run web-ext live reload in Firefox"
+    needs: [extension:dev]
+    steps:
+      - run: echo "Unfoxy dev session closed"

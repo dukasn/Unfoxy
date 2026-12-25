@@ -1,0 +1,25 @@
+{
+  "name": "unfoxy",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Eduardo M. Santos",
+  "description": "Firefox-first HLS & DASH stream downloader extension monorepo.",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -b",
+    "typecheck:clean": "tsc -b --clean",
+    "build": "npm run typecheck && npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev": "npm --workspace=@unfoxy/extension run dev",
+    "lint:ext": "npm --workspace=@unfoxy/extension run lint"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

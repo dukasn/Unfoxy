@@ -1,0 +1,117 @@
+{
+  "$schema": "https://dl.everyinit.dev/schema/v1/policy",
+  "name": "default",
+  "description": "Repository development and release policy.",
+  "commits": {
+    "message_format": [
+      "{type}({scope}?){breaking?}: {description}",
+      "{type}: {description}"
+    ],
+    "fields": {
+      "type": {
+        "allowed_values": ["feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci", "chore", "revert"],
+        "must_be": "lowercase-with-hyphens"
+      },
+      "description": {
+        "max_length": 72
+      }
+    },
+    "policies": {
+      "require_body": false,
+      "require_ticket_reference": false
+    }
+  },
+  "branches": {
+    "name_format": ["{type}/{ticket}-{description}", "{type}/{description}"],
+    "fields": {
+      "type": {
+        "allowed_values": ["feat", "fix", "chore", "docs", "refactor", "release"],
+        "must_be": "lowercase-with-hyphens"
+      },
+      "description": {
+        "must_be": "lowercase-with-hyphens"
+      }
+    },
+    "policies": {
+      "block_push_to_main": false
+    }
+  },
+  "tags": {
+    "name_format": "v{version}",
+    "policies": {
+      "require_annotated": true,
+      "block_deletion": true
+    }
+  },
+  "pull_requests": {
+    "title_format": "{type}({scope}?): {description}",
+    "policies": {
+      "require_assignee": false,
+      "require_linked_issue": false,
+      "block_wip_prefixes": ["WIP:", "draft:", "wip:"]
+    }
+  },
+  "files": {
+    "policies": {
+      "block_paths": [
+        "**/*.har",
+        "**/*.pcap",
+        "**/*.pcapng",
+        "**/*.netlog",
+        "**/*.netlog.json",
+        "**/*.cpuprofile",
+        "**/*.heapprofile",
+        "**/*.heapsnapshot",
+        "**/*.keylog"
+      ]
+    }
+  },
+  "releases": {
+    "versioning": {
+      "strategy": "semver"
+    },
+    "commit_message": "chore(release): {version}",
+    "policies": {
+      "breaking_change_bump": "major",
+      "pre_release_prefix": "rc"
+    },
+    "change_types": {
+      "feat": {
+        "bump": "minor",
+        "changelog_section": "Features"
+      },
+      "fix": {
+        "bump": "patch",
+        "changelog_section": "Bug Fixes"
+      },
+      "perf": {
+        "bump": "patch",
+        "changelog_section": "Performance Improvements"
+      },
+      "refactor": {
+        "bump": "patch",
+        "changelog_section": "Refactoring"
+      },
+      "docs": {
+        "bump": "patch",
+        "changelog_section": "Documentation"
+      },
+      "build": {
+        "bump": "patch",
+        "changelog_section": "Miscellaneous"
+      },
+      "chore": {
+        "bump": "patch",
+        "changelog_section": "Miscellaneous"
+      },
+      "ci": {
+        "bump": "none",
+        "changelog_section": "Miscellaneous"
+      },
+      "test": {
+        "bump": "none",
+        "changelog_section": "Miscellaneous"
+      }
+    }
+  }
+}

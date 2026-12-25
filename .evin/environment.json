@@ -1,0 +1,42 @@
+{
+  "$schema": "https://dl.everyinit.dev/schema/v1/environment",
+  "presets": {
+    "default": ["LOG_LEVEL", "UNFOXY_MUXER_ENGINE", "FIREFOX_BIN", "AMO_CHANNEL"],
+    "ci": ["LOG_LEVEL", "UNFOXY_MUXER_ENGINE", "AMO_CHANNEL"]
+  },
+  "environments": {
+    "LOG_LEVEL": {
+      "type": "string",
+      "default": "info",
+      "description": "Extension and tooling logging verbosity"
+    },
+    "UNFOXY_MUXER_ENGINE": {
+      "type": "string",
+      "default": "mp4box",
+      "description": "Preferred client-side muxing engine (mp4box or ffmpeg-wasm)"
+    },
+    "FIREFOX_BIN": {
+      "type": "string",
+      "default": "firefox",
+      "description": "Firefox executable or binary path used by web-ext run"
+    },
+    "AMO_CHANNEL": {
+      "type": "string",
+      "default": "unlisted",
+      "description": "Mozilla AMO signing channel (unlisted or listed)",
+      "stages": ["Publish"]
+    },
+    "AMO_JWT_ISSUER": {
+      "type": "secret",
+      "default": "",
+      "description": "Mozilla AMO API JWT issuer key for web-ext sign",
+      "stages": ["Publish"]
+    },
+    "AMO_JWT_SECRET": {
+      "type": "secret",
+      "default": "",
+      "description": "Mozilla AMO API JWT secret for web-ext sign",
+      "stages": ["Publish"]
+    }
+  }
+}

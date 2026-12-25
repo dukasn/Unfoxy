@@ -1,0 +1,31 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+.tsbuild/
+coverage/
+*.tsbuildinfo
+packages/extension/web-ext-artifacts/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.swp
+
+# Environment & Evin local artifacts
+.env
+.env.*
+!.env.example
+.evin/cache/
+**/.evin/trace.json
+.MEMORY*
+
+# Browser & network debug captures
+*.har
+*.pcap
+*.pcapng
+*.netlog
+*.netlog.json
+*.cpuprofile
+*.heapprofile
+*.heapsnapshot
+*.keylog
