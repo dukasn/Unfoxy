@@ -145,6 +145,8 @@ function copyStaticAssets() {
   cpSync(resolve(ytDlpPackageDir, 'src'), distDir, { recursive: true });
   const workerPath = resolve(distDir, 'worker.mjs');
   const workerSource = readFileSync(workerPath, 'utf8');
+  const pyodideCdnFallback = 'const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;';
+  const pyodideDynamicImport = '  const indexURL = pyodideIndexURL.endsWith(\'/\') ? pyodideIndexURL : `${pyodideIndexURL}/`;\n  const { loadPyodide } = await import(`${indexURL}pyodide.mjs`);';
   const wheelLoad = '  const wheel = wheelURL ?? await defaultWheelURL();';
   const bundledWheelLoad = [
     '  let wheel = wheelURL ?? await defaultWheelURL();',
@@ -158,12 +160,35 @@ function copyStaticAssets() {
     '    wheel = `emfs:${wheelPath}`;',
     '  }',
   ].join('\n');
+  if (!workerSource.includes(pyodideCdnFallback) || !workerSource.includes(pyodideDynamicImport)) {
+    throw new Error('Unexpected yt-dlp-wasm Pyodide loader; review the pinned upstream change.');
+  }
   if (!workerSource.includes(wheelLoad)) {
     throw new Error('Unexpected yt-dlp-wasm wheel initialization; review the pinned upstream change.');
   }
-  writeFileSync(workerPath, workerSource.replace(wheelLoad, bundledWheelLoad), 'utf8');
+  const patchedWorkerSource = workerSource
+    .replace(pyodideCdnFallback, "const PYODIDE_INDEX_URL = new URL('./runtime/pyodide/', import.meta.url).href;")
+    .replace(
+      pyodideDynamicImport,
+      [
+        "  const indexURL = pyodideIndexURL.endsWith('/') ? pyodideIndexURL : `${pyodideIndexURL}/`;",
+        '  if (indexURL !== PYODIDE_INDEX_URL) {',
+        '    throw new Error(`Unexpected external Pyodide runtime URL: ${indexURL}`);',
+        '  }',
+        "  const { loadPyodide } = await import('./runtime/pyodide/pyodide.mjs');",
+      ].join('\n'),
+    )
+    .replace(wheelLoad, bundledWheelLoad);
+  writeFileSync(workerPath, patchedWorkerSource, 'utf8');
   const browserHostPath = resolve(distDir, 'host-browser.mjs');
   const browserHostSource = readFileSync(browserHostPath, 'utf8');
+  const ffmpegCdnFallback = 'const CORE_URL = `https://cdn.jsdelivr.net/npm/@project516/ffmpeg-wasm-core-jspi@${FFMPEG_CORE_VERSION}/dist/esm`;';
+  const ffmpegDynamicImport = [
+    '      const [{ default: createFFmpegCore }, module] = await Promise.all([',
+    '        import(`${coreUrl}/ffmpeg-core.js`),',
+    '        WebAssembly.compileStreaming(fetch(`${coreUrl}/ffmpeg-core.wasm`)),',
+    '      ]);',
+  ].join('\n');
   const hostReturn = '  return { run_js: runJs, run_ffmpeg: createFfmpegRunner({ FS, createCore }) };';
   const browserFetchBridge = [
     '  const fetchRequest = async (url, init, timeoutMs) => {',
@@ -186,10 +211,28 @@ function copyStaticAssets() {
     '  const cancelFetch = (reader) => { reader.cancel().catch(() => {}); };',
     '  return { run_js: runJs, run_ffmpeg: createFfmpegRunner({ FS, createCore }), fetch_request: fetchRequest, read_fetch: readFetch, cancel_fetch: cancelFetch, user_agent: navigator.userAgent };',
   ].join('\n');
+  if (!browserHostSource.includes(ffmpegCdnFallback) || !browserHostSource.includes(ffmpegDynamicImport)) {
+    throw new Error('Unexpected yt-dlp-wasm FFmpeg loader; review the pinned upstream change.');
+  }
   if (!browserHostSource.includes(hostReturn)) {
     throw new Error('Unexpected yt-dlp-wasm browser host adapter; review the pinned upstream change.');
   }
-  writeFileSync(browserHostPath, browserHostSource.replace(hostReturn, browserFetchBridge), 'utf8');
+  const patchedBrowserHostSource = browserHostSource
+    .replace(ffmpegCdnFallback, "const CORE_URL = new URL('./runtime/ffmpeg', import.meta.url).href;")
+    .replace(
+      ffmpegDynamicImport,
+      [
+        '      if (coreUrl !== CORE_URL) {',
+        '        throw new Error(`Unexpected external FFmpeg runtime URL: ${coreUrl}`);',
+        '      }',
+        '      const [{ default: createFFmpegCore }, module] = await Promise.all([',
+        "        import('./runtime/ffmpeg/ffmpeg-core.js'),",
+        "        WebAssembly.compileStreaming(fetch(new URL('./runtime/ffmpeg/ffmpeg-core.wasm', import.meta.url))),",
+        '      ]);',
+      ].join('\n'),
+    )
+    .replace(hostReturn, browserFetchBridge);
+  writeFileSync(browserHostPath, patchedBrowserHostSource, 'utf8');
 
   const pythonApiPath = resolve(distDir, 'python-api.mjs');
   const pythonApiSource = readFileSync(pythonApiPath, 'utf8');
@@ -304,12 +347,81 @@ const buildOptions = {
   },
   outdir: distDir,
   bundle: true,
+  external: ['./ffmpeg-core.js'],
   format: 'esm',
-  target: 'firefox128',
+  target: 'firefox142',
   minify: isProd,
   sourcemap: !isProd,
   logLevel: 'info',
   plugins: [
+    {
+      name: 'ffmpeg-local-core-loader',
+      setup(build) {
+        build.onLoad(
+          { filter: /[\\/]@ffmpeg[\\/]ffmpeg[\\/]dist[\\/]esm[\\/]const\.js$/ },
+          async ({ path }) => {
+            const source = readFileSync(path, 'utf8');
+            const cdnCoreUrl =
+              'export const CORE_URL = `https://unpkg.com/@ffmpeg/core@${CORE_VERSION}/dist/umd/ffmpeg-core.js`;';
+            if (!source.includes(cdnCoreUrl)) {
+              throw new Error('Unexpected @ffmpeg/ffmpeg const.js CORE_URL; review the pinned upstream change.');
+            }
+            return {
+              contents: source.replace(
+                cdnCoreUrl,
+                "export const CORE_URL = new URL('./ffmpeg-core.js', import.meta.url).href;",
+              ),
+              loader: 'js',
+              resolveDir: dirname(path),
+            };
+          },
+        );
+        build.onLoad(
+          { filter: /[\\/]@ffmpeg[\\/]ffmpeg[\\/]dist[\\/]esm[\\/]worker\.js$/ },
+          async ({ path }) => {
+            const source = readFileSync(path, 'utf8');
+            const dynamicLoadBlock = [
+              '    try {',
+              '        if (!_coreURL)',
+              '            _coreURL = CORE_URL;',
+              '        // when web worker type is `classic`.',
+              '        importScripts(_coreURL);',
+              '    }',
+              '    catch {',
+              '        if (!_coreURL || _coreURL === CORE_URL)',
+              "            _coreURL = CORE_URL.replace('/umd/', '/esm/');",
+              '        // when web worker type is `module`.',
+              '        self.createFFmpegCore = (await import(',
+              '        /* @vite-ignore */ _coreURL)).default;',
+              '        if (!self.createFFmpegCore) {',
+              '            throw ERROR_IMPORT_FAILURE;',
+              '        }',
+              '    }',
+            ].join('\n');
+            const staticLocalLoadBlock = [
+              '    if (!_coreURL) {',
+              '        _coreURL = CORE_URL;',
+              '    }',
+              '    if (_coreURL !== CORE_URL) {',
+              '        throw new Error(`Unexpected external FFmpeg core URL: ${_coreURL}`);',
+              '    }',
+              '    self.createFFmpegCore = (await import("./ffmpeg-core.js")).default;',
+              '    if (!self.createFFmpegCore) {',
+              '        throw ERROR_IMPORT_FAILURE;',
+              '    }',
+            ].join('\n');
+            if (!source.includes(dynamicLoadBlock)) {
+              throw new Error('Unexpected @ffmpeg/ffmpeg worker loader; review the pinned upstream change.');
+            }
+            return {
+              contents: source.replace(dynamicLoadBlock, staticLocalLoadBlock),
+              loader: 'js',
+              resolveDir: dirname(path),
+            };
+          },
+        );
+      },
+    },
     {
       name: 'yt-dlp-worker-error-details',
       setup(build) {
@@ -349,7 +461,7 @@ const contentScriptBuildOptions = {
   outdir: distDir,
   bundle: true,
   format: 'iife',
-  target: 'firefox128',
+  target: 'firefox142',
   minify: isProd,
   sourcemap: !isProd,
   logLevel: 'info',
