@@ -1,0 +1,23 @@
+{
+  "name": "@unfoxy/parser",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "build": "tsc -b",
+    "test": "vitest run --config ../../vitest.config.ts packages/parser"
+  },
+  "dependencies": {
+    "@unfoxy/shared": "*"
+  }
+}
