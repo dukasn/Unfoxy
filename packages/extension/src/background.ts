@@ -24,7 +24,6 @@ import {
   type ParsedManifest,
   type StreamProtocol,
 } from '@unfoxy/shared';
-import { initAdaptiveActionIcon } from './theme.js';
 import { ExtractionController } from './extraction-controller.js';
 import { withExtractionRequestHeaders } from './extraction-request-headers.js';
 import { byteRangeHeader, selectByteRangeResponse } from './range-response.js';
@@ -112,8 +111,6 @@ function getFfmpegMuxer(): MediaMuxer {
   }
   return sharedFfmpegMuxer;
 }
-
-initAdaptiveActionIcon();
 
 function getTabState(tabId: number): TabStreamState {
   let state = tabStates.get(tabId);

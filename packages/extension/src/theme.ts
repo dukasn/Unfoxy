@@ -23,7 +23,8 @@ function parseRgb(color: ColorInput): [number, number, number] | null {
     const r = Number(color[0]);
     const g = Number(color[1]);
     const b = Number(color[2]);
-    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+    const a = color.length >= 4 ? Number(color[3]) : 1;
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b) && (!Number.isFinite(a) || a > 0.05)) {
       return [r, g, b];
     }
     return null;
@@ -34,6 +35,15 @@ function parseRgb(color: ColorInput): [number, number, number] | null {
   }
 
   const trimmed = color.trim().toLowerCase();
+  if (trimmed === 'transparent') {
+    return null;
+  }
+  if (trimmed === 'white') {
+    return [255, 255, 255];
+  }
+  if (trimmed === 'black') {
+    return [0, 0, 0];
+  }
   const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(trimmed);
   if (hexMatch) {
     const hex = hexMatch[1] ?? '';
@@ -44,6 +54,9 @@ function parseRgb(color: ColorInput): [number, number, number] | null {
         Number.parseInt((hex[2] ?? '0') + (hex[2] ?? '0'), 16),
       ];
     }
+    if (hex.length === 8 && Number.parseInt(hex.slice(6, 8), 16) / 255 <= 0.05) {
+      return null;
+    }
     return [
       Number.parseInt(hex.slice(0, 2), 16),
       Number.parseInt(hex.slice(2, 4), 16),
@@ -51,10 +64,18 @@ function parseRgb(color: ColorInput): [number, number, number] | null {
     ];
   }
 
-  const rgbMatch = /^rgba?\(\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)/.exec(
-    trimmed,
-  );
+  const rgbMatch =
+    /^rgba?\(\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)(?:\s*[,/]\s*(\d*(?:\.\d+)?)(%?))?/.exec(
+      trimmed,
+    );
   if (rgbMatch) {
+    if (rgbMatch[4] !== undefined && rgbMatch[4] !== '') {
+      const rawAlpha = Number(rgbMatch[4]);
+      const alpha = rgbMatch[5] === '%' ? rawAlpha / 100 : rawAlpha;
+      if (Number.isFinite(alpha) && alpha <= 0.05) {
+        return null;
+      }
+    }
     return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
   }
 
@@ -70,25 +91,39 @@ function isBrightColor(rgb: [number, number, number]): boolean {
 export function detectDarkSurface(theme: browser._manifest.ThemeType | undefined): boolean {
   const colors = theme?.colors;
   if (colors) {
-    const fg = parseRgb(
+    const popupBg = parseRgb(colors.popup as ColorInput);
+    if (popupBg) {
+      return !isBrightColor(popupBg);
+    }
+
+    const popupFg = parseRgb(colors.popup_text as ColorInput);
+    if (popupFg) {
+      return isBrightColor(popupFg);
+    }
+
+    const toolbarBg = parseRgb((colors.toolbar as ColorInput) ?? (colors.frame as ColorInput));
+    if (toolbarBg) {
+      return !isBrightColor(toolbarBg);
+    }
+
+    const toolbarFg = parseRgb(
       (colors.icons as ColorInput) ??
         (colors.toolbar_text as ColorInput) ??
-        (colors.popup_text as ColorInput) ??
+        (colors.tab_background_text as ColorInput) ??
         (colors.tab_text as ColorInput) ??
         (colors.bookmark_text as ColorInput),
     );
-    if (fg) {
-      return isBrightColor(fg);
+    if (toolbarFg) {
+      return isBrightColor(toolbarFg);
     }
+  }
 
-    const bg = parseRgb(
-      (colors.popup as ColorInput) ??
-        (colors.toolbar as ColorInput) ??
-        (colors.frame as ColorInput),
-    );
-    if (bg) {
-      return !isBrightColor(bg);
-    }
+  const colorScheme = theme?.properties?.color_scheme;
+  if (colorScheme === 'dark') {
+    return true;
+  }
+  if (colorScheme === 'light') {
+    return false;
   }
 
   if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
@@ -152,65 +187,7 @@ export async function syncPopupThemeVariables(): Promise<void> {
     apply(undefined);
   }
 
-  browser.theme.onUpdated.addListener((info) => {
+  browser.theme?.onUpdated?.addListener((info) => {
     apply(info.theme);
   });
-}
-
-async function applyAdaptiveActionIcon(
-  theme?: browser._manifest.ThemeType,
-  windowId?: number,
-): Promise<void> {
-  const resolvedTheme = theme ?? (await browser.theme.getCurrent(windowId));
-  const useLightStroke = detectDarkSurface(resolvedTheme);
-  const iconFile = useLightStroke
-    ? 'icons/sym-fox-chevron-light.svg'
-    : 'icons/sym-fox-chevron-dark.svg';
-
-  const details: Parameters<typeof browser.action.setIcon>[0] = {
-    path: {
-      16: iconFile,
-      32: iconFile,
-    },
-  };
-
-  if (windowId !== undefined) {
-    details.windowId = windowId;
-  }
-
-  await browser.action.setIcon(details);
-}
-
-/**
- * Synchronizes the toolbar / Unified Extensions action icon with the active
- * Firefox theme and OS color scheme.
- */
-export function initAdaptiveActionIcon(): void {
-  void browser.windows
-    .getAll({ windowTypes: ['normal'] })
-    .then((windows) =>
-      Promise.all(
-        windows.map((win) =>
-          win.id !== undefined ? applyAdaptiveActionIcon(undefined, win.id) : Promise.resolve(),
-        ),
-      ),
-    )
-    .catch(() => applyAdaptiveActionIcon());
-
-  browser.windows.onCreated.addListener((win) => {
-    if (win.id !== undefined) {
-      void applyAdaptiveActionIcon(undefined, win.id);
-    }
-  });
-
-  browser.theme.onUpdated.addListener((updateInfo) => {
-    void applyAdaptiveActionIcon(updateInfo.theme, updateInfo.windowId);
-  });
-
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    media.addEventListener('change', () => {
-      void applyAdaptiveActionIcon();
-    });
-  }
 }
