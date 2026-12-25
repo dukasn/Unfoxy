@@ -96,7 +96,11 @@ export class ExtractionController {
     return undefined;
   }
 
-  constructor(registry?: EngineRegistry, private readonly timeouts: ExtractionTimeouts = DEFAULT_TIMEOUTS) {
+  constructor(
+    registry?: EngineRegistry,
+    private readonly timeouts: ExtractionTimeouts = DEFAULT_TIMEOUTS,
+    private readonly getPromptSaveAs: () => boolean = () => true,
+  ) {
     if (registry) {
       this.registry = registry;
     } else {
@@ -274,7 +278,7 @@ export class ExtractionController {
           downloadId = await browser.downloads.download({
             url: downloadResource.url,
             filename: `${safeFilename(inspection.title || file.name)}.${output}`,
-            saveAs: true,
+            saveAs: this.getPromptSaveAs(),
           });
         } catch (error) {
           downloadResource.release();

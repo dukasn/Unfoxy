@@ -8,6 +8,20 @@ export type MuxerEngine = 'mp4box' | 'ffmpeg-wasm' | 'passthrough';
 
 export type DownloadOutput = 'source' | 'mp4' | 'mp3';
 
+export type QualityCap = 'best' | '1080' | '720' | '480';
+
+export interface UnfoxyPreferences {
+  defaultOutput: 'mp4' | 'mp3';
+  preferredQualityCap: QualityCap;
+  minDirectMediaKb: number;
+  enableBlobHook: boolean;
+  showBadgeCount: boolean;
+  promptSaveAs: boolean;
+  preferredMuxer: 'ffmpeg-wasm' | 'passthrough';
+  enableExperimentalExtractor: boolean;
+  useSessionCookiesByDefault: boolean;
+}
+
 export type ExtractionFailureCode =
   | 'unsupported-site'
   | 'authentication-required'
@@ -136,6 +150,8 @@ export type ExtensionMessage =
   | { type: 'PAGE_PREVIEW'; tabId: number; pageTitle: string; thumbnailUrl?: string }
   | { type: 'STREAMS_LIST'; tabId: number; streams: DetectedStream[]; activeDownloads?: DownloadProgress[] }
   | { type: 'CLEAR_TAB_STREAMS'; tabId: number }
+  | { type: 'CLEAR_ALL_STREAMS' }
+  | { type: 'PREFERENCES_UPDATED'; preferences: UnfoxyPreferences }
   | {
       type: 'START_DOWNLOAD';
       streamId: string;

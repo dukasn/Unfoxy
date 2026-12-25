@@ -343,6 +343,7 @@ const buildOptions = {
   entryPoints: {
     background: resolve(pkgDir, 'src/background.ts'),
     popup: resolve(pkgDir, 'src/popup.ts'),
+    settings: resolve(pkgDir, 'src/settings.ts'),
     'ffmpeg/worker': ffmpegWorkerPath,
   },
   outdir: distDir,

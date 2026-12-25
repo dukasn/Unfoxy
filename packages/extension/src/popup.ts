@@ -1,5 +1,6 @@
-import type { DetectedStream, DownloadProgress, ExtensionMessage } from '@unfoxy/shared';
+import { DEFAULT_UNFOXY_PREFERENCES, type DetectedStream, type DownloadProgress, type ExtensionMessage, type UnfoxyPreferences } from '@unfoxy/shared';
 import { syncPopupThemeVariables } from './theme.js';
+import { loadPreferences, maxHeightForQualityCap } from './preferences.js';
 import {
   qualityOptionsForOutput,
   usesDetectedStreamDownloader,
@@ -23,6 +24,9 @@ import {
 
 const streamsContainer = document.getElementById('streams-container');
 const refreshBtn = document.getElementById('refresh-btn') as HTMLButtonElement | null;
+const settingsBtn = document.getElementById('settings-btn') as HTMLButtonElement | null;
+let currentPreferences: UnfoxyPreferences = { ...DEFAULT_UNFOXY_PREFERENCES };
+let defaultUseBrowserCookies = false;
 
 const progressNodes = new Map<
   string,
@@ -363,7 +367,7 @@ function appendDownloadControls(
   const quality = document.createElement('select');
   quality.className = 'quality-select';
   quality.setAttribute('aria-label', 'Select quality');
-  const initialOutput = activity?.output ?? 'mp4';
+  const initialOutput = activity?.output ?? currentPreferences.defaultOutput;
   const initialQuality = qualityOptionsForOutput(stream, initialOutput);
   quality.replaceChildren(...initialQuality.options.map(({ label, value }) => new Option(label, value)));
   let selectedUrl = initialQuality.selectedUrl;
@@ -411,7 +415,7 @@ function appendDownloadControls(
       ? { phase: 'complete' }
       : { phase: 'idle' };
   let cancelRequested = false;
-  let useBrowserCookies = false;
+  let useBrowserCookies = defaultUseBrowserCookies;
   let sessionRetryButton: HTMLButtonElement | null = null;
   let emptyFailureNode: HTMLElement | null = null;
   let requestId = activity?.requestId ?? crypto.randomUUID();
@@ -629,8 +633,11 @@ function appendDownloadControls(
           }
         }
         quality.replaceChildren(...formats.map((format) => new Option(format.label, format.sourceRef)));
+        const maxCap = maxHeightForQualityCap(currentPreferences.preferredQualityCap);
         const defaultFormat = requestOutput === 'mp4'
-          ? formats.find((format) => format.height !== undefined && format.height <= 1080) ?? formats[0]
+          ? (maxCap !== undefined
+              ? formats.find((format) => format.height !== undefined && format.height <= maxCap)
+              : undefined) ?? formats[0]
           : formats[0];
         if (defaultFormat) quality.value = defaultFormat.sourceRef;
         setStatus(formats.length ? '' : 'No downloadable formats found.');
@@ -931,6 +938,16 @@ browser.runtime.onMessage.addListener((rawMessage: unknown) => {
 });
 
 async function refresh(): Promise<void> {
+  currentPreferences = await loadPreferences();
+  if (currentPreferences.useSessionCookiesByDefault) {
+    try {
+      defaultUseBrowserCookies = await browser.permissions.contains({ permissions: ['cookies'] });
+    } catch {
+      defaultUseBrowserCookies = false;
+    }
+  } else {
+    defaultUseBrowserCookies = false;
+  }
   const tabId = await getActiveTabId();
   if (tabId === null) {
     renderStreams([]);
@@ -938,6 +955,12 @@ async function refresh(): Promise<void> {
   }
   await popupSession.refresh(tabId);
 }
+
+settingsBtn?.addEventListener('click', () => {
+  void browser.runtime.openOptionsPage().catch(() => {
+    void browser.tabs.create({ url: browser.runtime.getURL('settings.html') });
+  });
+});
 
 refreshBtn?.addEventListener('click', async () => {
   refreshBtn.disabled = true;

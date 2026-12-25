@@ -1,3 +1,5 @@
+import type { UnfoxyPreferences } from './types.js';
+
 export const EXTENSION_NAME = 'Unfoxy';
 
 export const DEFAULT_MAX_CONCURRENT_SEGMENTS = 4;
@@ -29,3 +31,15 @@ export const STORAGE_KEYS = {
   ACTIVE_JOBS: 'unfoxy.activeJobs',
   PREFERENCES: 'unfoxy.preferences',
 } as const;
+
+export const DEFAULT_UNFOXY_PREFERENCES: Readonly<UnfoxyPreferences> = {
+  defaultOutput: 'mp4',
+  preferredQualityCap: '1080',
+  minDirectMediaKb: 150,
+  enableBlobHook: true,
+  showBadgeCount: true,
+  promptSaveAs: true,
+  preferredMuxer: 'ffmpeg-wasm',
+  enableExperimentalExtractor: true,
+  useSessionCookiesByDefault: false,
+};

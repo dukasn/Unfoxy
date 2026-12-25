@@ -12,8 +12,9 @@ import {
   sniffManifestFormat,
 } from '@unfoxy/parser';
 import {
+  DEFAULT_UNFOXY_PREFERENCES,
   MANIFEST_EXTENSIONS,
-  MIN_DIRECT_MEDIA_BYTES,
+  STORAGE_KEYS,
   type AudioRendition,
   type ByteRange,
   type DetectedStream,
@@ -23,8 +24,10 @@ import {
   type MediaVariant,
   type ParsedManifest,
   type StreamProtocol,
+  type UnfoxyPreferences,
 } from '@unfoxy/shared';
 import { ExtractionController } from './extraction-controller.js';
+import { loadPreferences, normalizePreferences } from './preferences.js';
 import { withExtractionRequestHeaders } from './extraction-request-headers.js';
 import { byteRangeHeader, selectByteRangeResponse } from './range-response.js';
 import { createBlobDownloadResource, releaseDownloadResourceWhenComplete } from './download-resource.js';
@@ -99,7 +102,23 @@ const streamPreviewCache = new Map<string, { url: string; tabId: number }>();
 const inFlightStreamPreviews = new Map<string, Promise<string | null>>();
 
 let sharedFfmpegMuxer: MediaMuxer | null = null;
-const extractionController = new ExtractionController();
+let sharedPassthroughMuxer: MediaMuxer | null = null;
+let currentPreferences: UnfoxyPreferences = { ...DEFAULT_UNFOXY_PREFERENCES };
+const extractionController = new ExtractionController(undefined, undefined, () => currentPreferences.promptSaveAs);
+
+function applyPreferences(next: UnfoxyPreferences): void {
+  currentPreferences = next;
+  for (const tabId of tabStates.keys()) {
+    updateBadge(tabId);
+  }
+}
+
+void loadPreferences().then(applyPreferences);
+browser.storage?.onChanged?.addListener((changes, areaName) => {
+  if (areaName === 'local' && STORAGE_KEYS.PREFERENCES in changes) {
+    applyPreferences(normalizePreferences(changes[STORAGE_KEYS.PREFERENCES]?.newValue));
+  }
+});
 
 function getFfmpegMuxer(): MediaMuxer {
   if (!sharedFfmpegMuxer) {
@@ -110,6 +129,16 @@ function getFfmpegMuxer(): MediaMuxer {
     });
   }
   return sharedFfmpegMuxer;
+}
+
+function getSelectedMuxer(): MediaMuxer {
+  if (currentPreferences.preferredMuxer === 'passthrough') {
+    if (!sharedPassthroughMuxer) {
+      sharedPassthroughMuxer = createMuxer('passthrough');
+    }
+    return sharedPassthroughMuxer;
+  }
+  return getFfmpegMuxer();
 }
 
 function getTabState(tabId: number): TabStreamState {
@@ -201,7 +230,7 @@ function updateBadge(tabId: number, markUnread = false): void {
   tabNotifications.streamsChanged(tabId, count, markUnread);
   void browser.action.setBadgeText({
     tabId,
-    text: tabNotifications.badgeText(tabId, count),
+    text: currentPreferences.showBadgeCount ? tabNotifications.badgeText(tabId, count) : '',
   });
 }
 
@@ -924,7 +953,7 @@ async function recordDirectMedia(
   if (tabId < 0) {
     return;
   }
-  if (totalBytes !== undefined && totalBytes < MIN_DIRECT_MEDIA_BYTES) {
+  if (totalBytes !== undefined && totalBytes < currentPreferences.minDirectMediaKb * 1024) {
     return;
   }
 
@@ -1188,7 +1217,7 @@ async function downloadStream(
     await browser.downloads.download({
       url: targetUrl,
       filename: targetName,
-      saveAs: true,
+      saveAs: currentPreferences.promptSaveAs,
     });
 
     emitProgress({
@@ -1308,8 +1337,8 @@ async function downloadStream(
     const preparedAudio = rawAudioGenerator
       ? await takeFirstChunkWithContainer(rawAudioGenerator, initAudio)
       : undefined;
-    const ffmpegMuxer = getFfmpegMuxer();
-    muxResult = await ffmpegMuxer.muxSegments(
+    const selectedMuxer = getSelectedMuxer();
+    muxResult = await selectedMuxer.muxSegments(
       {
         initVideo,
         videoSegments: preparedVideo.stream,
@@ -1356,10 +1385,7 @@ async function downloadStream(
     percent: 98,
   });
 
-  if (muxResult.mimeType !== 'video/mp4') {
-    throw new Error(`The muxer returned ${muxResult.mimeType}; only MP4 output is supported here.`);
-  }
-  const ext = 'mp4';
+  const ext = muxResult.mimeType === 'video/mp2t' ? 'ts' : 'mp4';
   const downloadResource = await createBlobDownloadResource(muxResult.blob);
   const safeBase = (filename || stream.title || stream.pageTitle || 'unfoxy-video')
     .replace(/[^a-zA-Z0-9._-]+/g, '_')
@@ -1371,7 +1397,7 @@ async function downloadStream(
     downloadId = await browser.downloads.download({
       url: downloadResource.url,
       filename: targetName,
-      saveAs: true,
+      saveAs: currentPreferences.promptSaveAs,
     });
   } catch (error) {
     downloadResource.release();
@@ -1773,7 +1799,24 @@ browser.runtime.onMessage.addListener((rawMessage: unknown, sender) => {
       tabNotifications.clearStreams(message.tabId);
       updateBadge(message.tabId);
       return Promise.resolve({ ok: true });
+    case 'CLEAR_ALL_STREAMS': {
+      for (const tabId of [...tabStates.keys()]) {
+        tabStates.delete(tabId);
+        abortTabStreamDownloads(tabId);
+        blobManifestRegistry.clearTab(tabId);
+        extractionController.clearTab(tabId);
+        tabNotifications.clearStreams(tabId);
+        updateBadge(tabId);
+      }
+      return Promise.resolve({ ok: true });
+    }
+    case 'PREFERENCES_UPDATED':
+      applyPreferences(normalizePreferences(message.preferences));
+      return Promise.resolve({ ok: true });
     case 'REGISTER_BLOB_MANIFEST': {
+      if (!currentPreferences.enableBlobHook) {
+        return Promise.resolve({ ok: false });
+      }
       const tabId = sender.tab?.id;
       if (tabId === undefined || tabId < 0 || !message.blobUrl.startsWith('blob:')) {
         return Promise.resolve({ ok: false });
@@ -1873,6 +1916,14 @@ browser.runtime.onMessage.addListener((rawMessage: unknown, sender) => {
       return Promise.resolve({ ok: true });
     }
     case 'EXTRACT_PAGE': {
+      if (!currentPreferences.enableExperimentalExtractor) {
+        return Promise.resolve({
+          type: 'EXTRACT_PAGE_RESULT', requestId: message.requestId, ok: false,
+          errorCode: 'engine-unavailable',
+          errorRetryable: false,
+          error: 'Experimental site extraction is disabled in Unfoxy Settings.',
+        } satisfies ExtensionMessage);
+      }
       const tabId = message.tabId ?? sender.tab?.id;
       if (tabId === undefined) {
         return Promise.resolve({

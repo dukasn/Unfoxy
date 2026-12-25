@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Unfoxy Settings</title>
+    <link rel="stylesheet" href="settings.css" />
+  </head>
+  <body>
+    <div class="nova-shell">
+      <aside class="nova-sidebar" aria-label="Settings sections">
+        <div class="nova-brand">
+          <img src="icons/logo-acorn-minimal.svg" alt="" class="nova-brand-icon" />
+          <span class="nova-brand-name">Unfoxy</span>
+        </div>
+
+        <nav class="nova-nav" id="settings-nav">
+          <button type="button" class="nova-nav-item is-active" data-section="general">
+            <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
+              <circle cx="5.5" cy="4.5" r="1.4" fill="currentColor" stroke="none" />
+              <circle cx="10.5" cy="8" r="1.4" fill="currentColor" stroke="none" />
+              <circle cx="6.5" cy="11.5" r="1.4" fill="currentColor" stroke="none" />
+            </svg>
+            <span>General &amp; capture</span>
+          </button>
+
+          <button type="button" class="nova-nav-item" data-section="engines">
+            <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M6.2 2.5h3.6l.5 1.7a4.9 4.9 0 0 1 1.2.7l1.6-.6 1.8 3.1-1.3 1.1a5 5 0 0 1 0 1.4l1.3 1.1-1.8 3.1-1.6-.6a4.9 4.9 0 0 1-1.2.7l-.5 1.7H6.2l-.5-1.7a4.9 4.9 0 0 1-1.2-.7l-1.6.6L1.1 11l1.3-1.1a5 5 0 0 1 0-1.4L1.1 7.4l1.8-3.1 1.6.6c.4-.3.8-.5 1.2-.7l.5-1.7Z" />
+              <circle cx="8" cy="8" r="1.8" />
+            </svg>
+            <span>Muxing &amp; extraction</span>
+          </button>
+
+          <button type="button" class="nova-nav-item" data-section="privacy">
+            <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2.2 3.2 4.1v3.7c0 2.9 1.9 4.9 4.8 6 2.9-1.1 4.8-3.1 4.8-6V4.1L8 2.2Z" />
+              <path d="m5.8 8.1 1.5 1.5 3-3.1" />
+            </svg>
+            <span>Privacy &amp; permissions</span>
+          </button>
+
+          <div class="nova-nav-divider" role="separator"></div>
+
+          <button type="button" class="nova-nav-item" data-section="backup">
+            <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2.5v7.2M5.4 7.3 8 9.9l2.6-2.6M3.2 11.8v1.2a1 1 0 0 0 1 1h7.6a1 1 0 0 0 1-1v-1.2" />
+            </svg>
+            <span>Backup &amp; reset</span>
+          </button>
+
+          <button type="button" class="nova-nav-item" data-section="about">
+            <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.5" />
+              <path d="M8 7.3v3.5M8 5.1h.01" />
+            </svg>
+            <span>About Unfoxy</span>
+          </button>
+        </nav>
+      </aside>
+
+      <main class="nova-main">
+        <div class="nova-search-row">
+          <div class="nova-search-wrap">
+            <svg class="nova-icon nova-search-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.3" />
+              <path d="m10.3 10.3 3.2 3.2" />
+            </svg>
+            <input
+              id="settings-search"
+              class="nova-search-input"
+              type="search"
+              placeholder="Find in Unfoxy Settings"
+              aria-label="Find in Unfoxy Settings"
+            />
+          </div>
+          <span id="settings-toast" class="nova-toast" role="status" aria-live="polite" hidden></span>
+        </div>
+
+        <p id="search-empty" class="nova-search-empty" hidden>
+          No settings match your search.
+        </p>
+
+        <!-- General & capture -->
+        <section class="nova-section" data-section="general">
+          <h1 class="nova-section-heading">
+            <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
+              <circle cx="5.5" cy="4.5" r="1.4" fill="currentColor" stroke="none" />
+              <circle cx="10.5" cy="8" r="1.4" fill="currentColor" stroke="none" />
+              <circle cx="6.5" cy="11.5" r="1.4" fill="currentColor" stroke="none" />
+            </svg>
+            <span>General &amp; capture</span>
+          </h1>
+
+          <div class="nova-card" data-search-card>
+            <h2 class="nova-card-heading">
+              <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2.75 2.75L5.6 5.35c.8-.3 1.55-.45 2.4-.45s1.6.15 2.4.45l2.85-2.6v4.65c0 2.05-1.25 3.65-5.25 6.1-4-2.45-5.25-4.05-5.25-6.1V2.75Z" />
+              </svg>
+              <span>Stream capture &amp; sniffing</span>
+            </h2>
+
+            <div class="nova-box-group">
+              <div class="nova-hero-row" data-search-text="stream sniffer hls dash direct reset defaults">
+                <div class="nova-hero-badge">
+                  <img src="icons/logo-acorn-minimal.svg" alt="" />
+                </div>
+                <div class="nova-hero-meta">
+                  <div class="nova-row-title">HLS, DASH &amp; Direct Sniffer</div>
+                  <div class="nova-row-subtitle" id="sniffer-summary">Listening across active tabs · Local only</div>
+                </div>
+                <button type="button" id="clear-streams-btn" class="nova-pill-btn">Clear stream cache</button>
+              </div>
+
+              <div class="nova-setting-row" data-search-text="minimum direct media threshold kb size filter clips">
+                <div class="nova-row-meta">
+                  <label class="nova-row-title" for="pref-min-kb">Minimum direct media threshold</label>
+                  <div class="nova-row-subtitle">Ignore small direct MP4/WebM clips below this size</div>
+                </div>
+                <select id="pref-min-kb" class="nova-select">
+                  <option value="50">50 KB</option>
+                  <option value="150">150 KB (Default)</option>
+                  <option value="512">512 KB</option>
+                  <option value="1024">1 MB</option>
+                </select>
+              </div>
+
+              <div class="nova-setting-row" data-search-text="blob mse manifest hook media source">
+                <div class="nova-row-meta">
+                  <label class="nova-row-title" for="pref-blob-hook">Blob &amp; MSE manifest hook</label>
+                  <div class="nova-row-subtitle">Intercept manifests generated via Blob URLs in page context</div>
+                </div>
+                <label class="nova-switch">
+                  <input type="checkbox" id="pref-blob-hook" />
+                  <span class="nova-switch-track"></span>
+                </label>
+              </div>
+
+              <div class="nova-setting-row" data-search-text="toolbar badge count unread indicator">
+                <div class="nova-row-meta">
+                  <label class="nova-row-title" for="pref-badge-count">Toolbar badge counter</label>
+                  <div class="nova-row-subtitle">Display detected stream counts on the Unfoxy toolbar icon</div>
+                </div>
+                <label class="nova-switch">
+                  <input type="checkbox" id="pref-badge-count" />
+                  <span class="nova-switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="nova-card" data-search-card>
+            <h2 class="nova-card-heading">
+              <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 2.5v7.5M5.3 7.5 8 10.2l2.7-2.7M3 12.2v.8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-.8" />
+              </svg>
+              <span>Output &amp; downloads</span>
+            </h2>
+
+            <div class="nova-box-group">
+              <div class="nova-setting-row" data-search-text="default output format mp4 mp3 video audio">
+                <div class="nova-row-meta">
+                  <label class="nova-row-title" for="pref-default-output">Default output format</label>
+                  <div class="nova-row-subtitle">Preselected format when opening the Unfoxy popup</div>
+                </div>
+                <select id="pref-default-output" class="nova-select">
+                  <option value="mp4">Video (MP4)</option>
+                  <option value="mp3">Audio (MP3)</option>
+                </select>
+              </div>
+
+              <div class="nova-setting-row" data-search-text="preferred video quality cap resolution 1080p 720p 480p best">
+                <div class="nova-row-meta">
+                  <label class="nova-row-title" for="pref-quality-cap">Preferred video quality cap</label>
+                  <div class="nova-row-subtitle">Default maximum resolution selected for extracted video lists</div>
+                </div>
+                <select id="pref-quality-cap" class="nova-select">
+                  <option value="best">Highest available</option>
+                  <option value="1080">Up to 1080p (FHD)</option>
+                  <option value="720">Up to 720p (HD)</option>
+                  <option value="480">Up to 480p (SD)</option>
+                </select>
+              </div>
+
+              <div class="nova-setting-row" data-search-text="save as prompt folder download location">
+                <div class="nova-row-meta">
+                  <label class="nova-row-title" for="pref-save-as">Prompt Save As dialog</label>
+                  <div class="nova-row-subtitle">Ask where to save each video instead of saving straight to Downloads</div>
+                </div>
+                <label class="nova-switch">
+                  <input type="checkbox" id="pref-save-as" />
+                  <span class="nova-switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Muxing & extraction -->
+        <section class="nova-section" data-section="engines" hidden>
+          <h1 class="nova-section-heading">
+            <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M6.2 2.5h3.6l.5 1.7a4.9 4.9 0 0 1 1.2.7l1.6-.6 1.8 3.1-1.3 1.1a5 5 0 0 1 0 1.4l1.3 1.1-1.8 3.1-1.6-.6a4.9 4.9 0 0 1-1.2.7l-.5 1.7H6.2l-.5-1.7a4.9 4.9 0 0 1-1.2-.7l-1.6.6L1.1 11l1.3-1.1a5 5 0 0 1 0-1.4L1.1 7.4l1.8-3.1 1.6.6c.4-.3.8-.5 1.2-.7l.5-1.7Z" />
+              <circle cx="8" cy="8" r="1.8" />
+            </svg>
+            <span>Muxing &amp; extraction</span>
+          </h1>
+
+          <div class="nova-card" data-search-card>
+            <h2 class="nova-card-heading">
+              <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2.5" y="3" width="11" height="10" rx="2" />
+                <path d="m6.5 6 3 2-3 2V6Z" />
+              </svg>
+              <span>WebAssembly media engines</span>
+            </h2>
+
+            <div class="nova-box-group">
+              <div class="nova-hero-row" data-search-text="bundled wasm engines ffmpeg pyodide yt-dlp jspi">
+                <span class="nova-status-dot is-ok" id="engine-status-dot" aria-hidden="true"></span>
+                <div class="nova-hero-meta">
+                  <div class="nova-row-title" id="engine-status-title">Client-side WASM pipeline ready</div>
+                  <div class="nova-row-subtitle" id="engine-status-sub">All runtimes bundled offline and SHA-256 verified</div>
+                </div>
+                <button type="button" class="nova-pill-btn" data-jump-section="general">Capture rules</button>
+              </div>
+
+              <div class="nova-subsystems" data-search-text="hls dash blob mse ffmpeg opfs pyodide jspi">
+                <div class="nova-subsystems-title">Enabled subsystems</div>
+                <div class="nova-subsystems-grid">
+                  <div class="nova-subsystem-item">
+                    <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h5" /></svg>
+                    <span>HLS (.m3u8) &amp; DASH (.mpd)</span>
+                  </div>
+                  <div class="nova-subsystem-item">
+                    <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 4.5 2.5 8l3 3.5M10.5 4.5 13.5 8l-3 3.5" /></svg>
+                    <span>FFmpeg.wasm MP4 remuxer</span>
+                  </div>
+                  <div class="nova-subsystem-item">
+                    <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5" /><path d="M8 5v3l2 1.2" /></svg>
+                    <span>Blob &amp; MSE manifest hook</span>
+                  </div>
+                  <div class="nova-subsystem-item">
+                    <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 5.5 8 3l5 2.5v5L8 13l-5-2.5v-5Z" /></svg>
+                    <span>Pyodide + yt-dlp-wasm</span>
+                  </div>
+                  <div class="nova-subsystem-item">
+                    <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 11.5V4.5h5l3 3v4H4Z" /></svg>
+                    <span>OPFS binary staging</span>
+                  </div>
+                  <div class="nova-subsystem-item">
+                    <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m5 8 2 2 4-4" /></svg>
+                    <span id="jspi-status-label">WebAssembly JSPI checking…</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="nova-setting-row" data-search-text="muxer engine ffmpeg-wasm passthrough remux mp4">
+                <div class="nova-row-meta">
+                  <label class="nova-row-title" for="pref-muxer">Segmented stream muxer</label>
+                  <div class="nova-row-subtitle">Remux video and audio tracks cleanly into MP4 or save raw chunks</div>
+                </div>
+                <select id="pref-muxer" class="nova-select">
+                  <option value="ffmpeg-wasm">FFmpeg.wasm (MP4 remux)</option>
+                  <option value="passthrough">Passthrough (single-track raw)</option>
+                </select>
+              </div>
+
+              <div class="nova-setting-row" data-search-text="experimental site extractor yt-dlp fallback inspect">
+                <div class="nova-row-meta">
+                  <label class="nova-row-title" for="pref-experimental-extractor">Experimental site extractor</label>
+                  <div class="nova-row-subtitle">Offer bundled yt-dlp-wasm inspection when direct sniffing finds no streams</div>
+                </div>
+                <label class="nova-switch">
+                  <input type="checkbox" id="pref-experimental-extractor" />
+                  <span class="nova-switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Privacy & permissions -->
+        <section class="nova-section" data-section="privacy" hidden>
+          <h1 class="nova-section-heading">
+            <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2.2 3.2 4.1v3.7c0 2.9 1.9 4.9 4.8 6 2.9-1.1 4.8-3.1 4.8-6V4.1L8 2.2Z" />
+              <path d="m5.8 8.1 1.5 1.5 3-3.1" />
+            </svg>
+            <span>Privacy &amp; permissions</span>
+          </h1>
+
+          <div class="nova-card" data-search-card>
+            <h2 class="nova-card-heading">
+              <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="5.5" r="2.3" />
+                <path d="M3.5 13c.5-2.2 2.2-3.3 4.5-3.3s4 1.1 4.5 3.3" />
+              </svg>
+              <span>Site session &amp; cookies</span>
+            </h2>
+
+            <div class="nova-box-group">
+              <div class="nova-hero-row" data-search-text="cookies optional permission grant revoke session">
+                <span class="nova-status-dot" id="cookies-perm-dot" aria-hidden="true"></span>
+                <div class="nova-hero-meta">
+                  <div class="nova-row-title" id="cookies-perm-title">Optional cookies permission</div>
+                  <div class="nova-row-subtitle" id="cookies-perm-sub">Checking current browser permission status…</div>
+                </div>
+                <button type="button" id="toggle-cookies-perm-btn" class="nova-pill-btn">Grant access</button>
+              </div>
+
+              <div class="nova-setting-row" data-search-text="automatic session cookies default authenticated extraction">
+                <div class="nova-row-meta">
+                  <label class="nova-row-title" for="pref-session-cookies">Use browser session cookies by default</label>
+                  <div class="nova-row-subtitle">Include cookies for the active tab automatically during extraction when permitted</div>
+                </div>
+                <label class="nova-switch">
+                  <input type="checkbox" id="pref-session-cookies" />
+                  <span class="nova-switch-track"></span>
+                </label>
+              </div>
+
+              <div class="nova-hero-row" data-search-text="website access all_urls telemetry privacy zero collection">
+                <span class="nova-status-dot" id="host-perm-dot" aria-hidden="true"></span>
+                <div class="nova-hero-meta">
+                  <div class="nova-row-title">Host access &amp; telemetry posture</div>
+                  <div class="nova-row-subtitle" id="host-perm-sub">Zero telemetry · All parsing and remuxing runs locally</div>
+                </div>
+                <button type="button" id="grant-hosts-btn" class="nova-pill-btn" hidden>Allow website access</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Backup & reset -->
+        <section class="nova-section" data-section="backup" hidden>
+          <h1 class="nova-section-heading">
+            <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2.5v7.2M5.4 7.3 8 9.9l2.6-2.6M3.2 11.8v1.2a1 1 0 0 0 1 1h7.6a1 1 0 0 0 1-1v-1.2" />
+            </svg>
+            <span>Backup &amp; reset</span>
+          </h1>
+
+          <div class="nova-card" data-search-card>
+            <h2 class="nova-card-heading">
+              <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4 2.5h5.5L13 6v7.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" />
+              </svg>
+              <span>Preferences &amp; storage</span>
+            </h2>
+
+            <div class="nova-box-group">
+              <div class="nova-setting-row" data-search-text="export preferences json backup">
+                <div class="nova-row-meta">
+                  <div class="nova-row-title">Export settings</div>
+                  <div class="nova-row-subtitle">Download your Unfoxy preferences as a portable JSON file</div>
+                </div>
+                <button type="button" id="export-prefs-btn" class="nova-pill-btn">Export JSON</button>
+              </div>
+
+              <div class="nova-setting-row" data-search-text="import preferences json restore">
+                <div class="nova-row-meta">
+                  <div class="nova-row-title">Import settings</div>
+                  <div class="nova-row-subtitle">Restore previously exported Unfoxy preferences</div>
+                </div>
+                <input type="file" id="import-prefs-input" accept="application/json,.json" hidden />
+                <button type="button" id="import-prefs-btn" class="nova-pill-btn">Import JSON</button>
+              </div>
+
+              <div class="nova-setting-row" data-search-text="reset defaults restore settings">
+                <div class="nova-row-meta">
+                  <div class="nova-row-title">Reset all preferences</div>
+                  <div class="nova-row-subtitle">Restore capture, download, and extractor settings to defaults</div>
+                </div>
+                <button type="button" id="reset-prefs-btn" class="nova-pill-btn">Reset defaults</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- About Unfoxy -->
+        <section class="nova-section" data-section="about" hidden>
+          <h1 class="nova-section-heading">
+            <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.5" />
+              <path d="M8 7.3v3.5M8 5.1h.01" />
+            </svg>
+            <span>About Unfoxy</span>
+          </h1>
+
+          <div class="nova-card" data-search-card>
+            <h2 class="nova-card-heading">
+              <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2.75 2.75L5.6 5.35c.8-.3 1.55-.45 2.4-.45s1.6.15 2.4.45l2.85-2.6v4.65c0 2.05-1.25 3.65-5.25 6.1-4-2.45-5.25-4.05-5.25-6.1V2.75Z" />
+              </svg>
+              <span>Version &amp; notices</span>
+            </h2>
+
+            <div class="nova-box-group">
+              <div class="nova-hero-row" data-search-text="about unfoxy version id mit license">
+                <div class="nova-hero-badge">
+                  <img src="icons/logo-acorn-minimal.svg" alt="" />
+                </div>
+                <div class="nova-hero-meta">
+                  <div class="nova-row-title" id="about-version-title">Unfoxy</div>
+                  <div class="nova-row-subtitle" id="about-version-sub">MIT License · Copyright (c) 2026 Eduardo M. Santos</div>
+                </div>
+                <a class="nova-pill-btn" href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a>
+              </div>
+
+              <a class="nova-link-row" href="LICENSE" target="_blank" rel="noopener" data-search-text="mit license source code">
+                <span>Unfoxy MIT License</span>
+                <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M6 4h6v6M12 4 5.5 10.5" />
+                </svg>
+              </a>
+
+              <a class="nova-link-row" href="PYODIDE-MPL-2.0-LICENSE.txt" target="_blank" rel="noopener" data-search-text="pyodide mpl 2.0 license">
+                <span>Pyodide MPL-2.0 License</span>
+                <svg class="nova-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M6 4h6v6M12 4 5.5 10.5" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="settings.js"></script>
+  </body>
+</html>

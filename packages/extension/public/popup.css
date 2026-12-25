@@ -95,7 +95,19 @@ body {
   min-height: 44px;
 }
 
-.header-refresh-icon {
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.acorn-icon-btn {
+  padding: 0 7px !important;
+  min-width: 28px;
+}
+
+.header-refresh-icon,
+.header-settings-icon {
   width: 15px;
   height: 15px;
   stroke: currentColor;

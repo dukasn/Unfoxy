@@ -580,20 +580,24 @@ try {
   let background = readFileSync(backgroundPath, 'utf8');
   const extractedDownloadMarker = 'filename: `${safeFilename(inspection.title || file.name)}.${output}`';
   const extractedDownloadStart = background.indexOf(extractedDownloadMarker);
-  const saveAsIndex = background.indexOf('saveAs: true', extractedDownloadStart);
-  if (extractedDownloadStart < 0 || saveAsIndex < 0) {
+  const extractedTail = extractedDownloadStart >= 0 ? background.slice(extractedDownloadStart) : '';
+  const extractedSaveAsMatch = /saveAs:\s*[^,}\n]+/.exec(extractedTail);
+  if (extractedDownloadStart < 0 || !extractedSaveAsMatch) {
     throw new Error('Could not locate the extractor download call in the built background bundle');
   }
-  background = `${background.slice(0, saveAsIndex)}saveAs: false${background.slice(saveAsIndex + 'saveAs: true'.length)}`;
+  const saveAsIndex = extractedDownloadStart + extractedSaveAsMatch.index;
+  background = `${background.slice(0, saveAsIndex)}saveAs: false${background.slice(saveAsIndex + extractedSaveAsMatch[0].length)}`;
   const hlsDownloadMarker = 'url: downloadResource.url';
   const hlsDownloadStart = background.lastIndexOf(hlsDownloadMarker);
-  const hlsSaveAsIndex = background.indexOf('saveAs: true', hlsDownloadStart);
-  if (hlsDownloadStart < 0 || hlsSaveAsIndex < 0) {
+  const hlsTail = hlsDownloadStart >= 0 ? background.slice(hlsDownloadStart) : '';
+  const hlsSaveAsMatch = /saveAs:\s*[^,}\n]+/.exec(hlsTail);
+  if (hlsDownloadStart < 0 || !hlsSaveAsMatch) {
     throw new Error('Could not locate the HLS download call in the built background bundle');
   }
-  background = `${background.slice(0, hlsSaveAsIndex)}saveAs: false${background.slice(hlsSaveAsIndex + 'saveAs: true'.length)}`;
+  const hlsSaveAsIndex = hlsDownloadStart + hlsSaveAsMatch.index;
+  background = `${background.slice(0, hlsSaveAsIndex)}saveAs: false${background.slice(hlsSaveAsIndex + hlsSaveAsMatch[0].length)}`;
   const hlsCallEnd = background.indexOf('});', hlsDownloadStart);
-  if (hlsCallEnd < 0 || background.slice(hlsDownloadStart, hlsCallEnd).includes('saveAs: true')) {
+  if (hlsCallEnd < 0 || /saveAs:\s*true/.test(background.slice(hlsDownloadStart, hlsCallEnd))) {
     throw new Error('The HLS smoke download must not open a Save As dialog');
   }
   background += '\nvoid browser.tabs.create({url:browser.runtime.getURL("smoke.html")});\n';
