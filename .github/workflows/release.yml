@@ -36,14 +36,14 @@ jobs:
           ref: ${{ inputs.commit || github.event.workflow_run.head_sha }}
           fetch-depth: 0
           token: ${{ secrets.RELEASE_BOT_TOKEN || github.token }}
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
       - name: Require exact successful main push CI
         run: mise exec -- evin run --verbose release:ci:require
       - name: Identify merged release proposal
         id: proposal
         run: mise exec -- evin run --verbose release:ci:proposal
       - name: Install workspace dependencies
-        run: npm ci
+        run: mise exec -- npm ci
       - name: Determine merged release version
         if: steps.proposal.outputs.merged == '1'
         run: mise exec -- evin run --verbose release:ci:state
