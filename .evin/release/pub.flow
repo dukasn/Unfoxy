@@ -1,0 +1,12 @@
+#!evin/v1
+namespace:
+  name: pub
+  description: "Release publication tasks"
+
+tasks:
+  merged:
+    stage: Publish
+    description: "Create annotated release tag and publish GitHub Release with .zip/.xpi assets"
+    env: [GH_TOKEN, GITHUB_REPOSITORY, GITHUB_TOKEN, RELEASE_COMMIT, RELEASE_TAG, RELEASE_VERSION]
+    steps:
+      - run: esh scripts/release/github/publish-merged.esh

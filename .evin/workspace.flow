@@ -15,6 +15,8 @@ workspace:
     - packages/extractor-wasm
     - packages/muxer
     - packages/extension
+  include:
+    release: .evin/release.flow
 
 stages:
   - Setup
@@ -34,8 +36,6 @@ expose:
   - build
   - package
   - changelog
-  - version
-  - release
   - sign
   - dev
 
@@ -94,58 +94,6 @@ tasks:
           include_unreleased: true
           show_scopes: true
           show_hashes: false
-
-  version:
-    stage: Release
-    description: "Compute next SemVer from Conventional Commits and stage synced version updates"
-    needs: [check, test]
-    steps:
-      - uses: evin/version-bumper@v1
-        with:
-          initial_version: "0.1.0"
-          files:
-            - package.json
-            - packages/shared/package.json
-            - packages/parser/package.json
-            - packages/extractor/package.json
-            - packages/extractor-wasm/package.json
-            - packages/muxer/package.json
-            - packages/extension/package.json
-            - path: packages/extension/public/manifest.json
-              match: '"version":\s*"([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)"'
-              write: '"version": "${version}"'
-            - path: .evin/workspace.flow
-              match: 'version: "([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)"'
-              write: 'version: "${version}"'
-          git:
-            commit: true
-            tag: true
-            defer: true
-
-  release-changelog:
-    stage: Release
-    description: "Update CHANGELOG.md for the calculated release version"
-    needs: [version]
-    steps:
-      - uses: evin/changelog@v1
-        with:
-          path: CHANGELOG.md
-          version: "${version.version}"
-          include_unreleased: false
-          show_scopes: true
-          show_hashes: false
-
-  release:
-    stage: Release
-    description: "Verify workspace, bump versions, update CHANGELOG.md, and create release commit and annotated tag"
-    needs: [version, release-changelog]
-    steps:
-      - uses: evin/git-release@v1
-        with:
-          enabled: "${version.changed}"
-          stage: all
-          message: "chore(release): ${version.version}"
-          tag: "${version.tag}"
 
   sign:
     stage: Publish

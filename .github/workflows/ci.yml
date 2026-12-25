@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    name: Validate (checks, tests, package)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@v2
+      - name: Install workspace dependencies
+        run: npm ci
+      - name: Run workspace typechecks and extension lint
+        run: mise exec -- evin run check
+      - name: Run workspace unit tests
+        run: mise exec -- evin run test
+      - name: Verify synced workspace versions
+        run: mise exec -- evin run release:ci:state
+      - name: Build production extension and rehearse release artifacts
+        run: mise exec -- evin run --verbose release:rehearse
+      - name: Upload packaged Firefox extension archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: unfoxy-extension-${{ env.RELEASE_VERSION }}
+          path: target/release-archives/
+          if-no-files-found: error
+
+  ci-gate:
+    name: CI gate
+    needs: validation
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify validation passed
+        env:
+          VALIDATION_RESULT: ${{ needs.validation.result }}
+        run: test "$VALIDATION_RESULT" = success

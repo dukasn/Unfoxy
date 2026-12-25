@@ -1,0 +1,40 @@
+#!evin/v1
+namespace:
+  name: ci
+  description: "GitHub CI release automation gates"
+
+tasks:
+  state:
+    stage: Check
+    description: "Verify synced workspace versions and export RELEASE_VERSION / RELEASE_TAG"
+    env: [GITHUB_ENV, GITHUB_OUTPUT]
+    steps:
+      - run: esh scripts/release/github/resolve-version.esh
+
+  require:
+    stage: Publish
+    description: "Require exact successful main push CI for the target release commit"
+    env: [GH_TOKEN, GITHUB_REPOSITORY, GITHUB_TOKEN, RELEASE_COMMIT]
+    steps:
+      - run: esh scripts/release/github/require-ci.esh
+
+  proposal:
+    stage: Publish
+    description: "Check whether the target main commit is a merged release proposal PR"
+    env: [GH_TOKEN, GITHUB_OUTPUT, GITHUB_REPOSITORY, GITHUB_TOKEN, RELEASE_BRANCH, RELEASE_COMMIT]
+    steps:
+      - run: esh scripts/release/github/identify-proposal.esh
+
+  audit:
+    stage: Publish
+    description: "Verify that merged release commits on main are tagged and published"
+    env: [GH_TOKEN, GITHUB_REPOSITORY, GITHUB_TOKEN, RELEASE_BRANCH, RELEASE_COMMIT]
+    steps:
+      - run: esh scripts/release/github/audit-published.esh
+
+  reconcile:
+    stage: Publish
+    description: "Maintain the automated release proposal branch and pull request"
+    env: [GH_TOKEN, GITHUB_REPOSITORY, GITHUB_TOKEN, RELEASE_BRANCH, RELEASE_COMMIT]
+    steps:
+      - run: esh scripts/release/github/reconcile-proposal.esh

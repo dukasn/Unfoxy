@@ -1,0 +1,12 @@
+#!/usr/bin/env esh
+set -euo pipefail
+
+FILE="${1:-target/release-rehearsal/CHANGELOG.md}"
+VERSION="${2:-${RELEASE_VERSION:-}}"
+
+assert [ -f "$FILE" ] "missing changelog file: $FILE"
+assert [ -n "$VERSION" ] "version is required to check changelog"
+grep -Eq "^## \[v?${VERSION}\]|^## Unreleased" "$FILE" || {
+  echo "Changelog $FILE is missing heading for $VERSION" >&2
+  exit 1
+}

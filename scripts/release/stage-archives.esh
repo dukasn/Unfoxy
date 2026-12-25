@@ -1,0 +1,25 @@
+#!/usr/bin/env esh
+set -euo pipefail
+
+VERSION="${1:-${RELEASE_VERSION:-}}"
+if [ -z "$VERSION" ]; then
+  VERSION="$(json -g version package.json)"
+fi
+
+rm -rf target/release-archives
+mkdir -p target/release-archives
+
+ZIP_SRC="packages/extension/web-ext-artifacts/unfoxy-${VERSION}.zip"
+XPI_SRC="packages/extension/web-ext-artifacts/unfoxy-${VERSION}.xpi"
+
+assert [ -f "$ZIP_SRC" ] "missing packaged zip artifact: $ZIP_SRC"
+assert [ -f "$XPI_SRC" ] "missing packaged xpi artifact: $XPI_SRC"
+
+cp "$ZIP_SRC" "target/release-archives/unfoxy-${VERSION}.zip"
+cp "$XPI_SRC" "target/release-archives/unfoxy-${VERSION}.xpi"
+
+(
+  cd target/release-archives
+  sha256sum "unfoxy-${VERSION}.zip" "unfoxy-${VERSION}.xpi" > SHA256SUMS.txt
+)
+cat target/release-archives/SHA256SUMS.txt

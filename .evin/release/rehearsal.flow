@@ -1,0 +1,28 @@
+#!evin/v1
+namespace:
+  name: release
+  description: "Release rehearsal, version checks, and release archive preparation"
+
+tasks:
+  archives:
+    stage: Package
+    description: "Stage production .zip/.xpi archives and SHA256SUMS.txt into target/release-archives/"
+    env: [RELEASE_VERSION]
+    needs: [package]
+    steps:
+      - run: esh scripts/release/stage-archives.esh "$RELEASE_VERSION"
+
+  rehearse:
+    stage: Package
+    description: "Rehearse changelog generation and verify clean release archives without publishing"
+    env: [RELEASE_VERSION]
+    needs: [release:archives]
+    steps:
+      - run: mkdir -p target/release-rehearsal
+      - uses: evin/changelog@v1
+        with:
+          path: target/release-rehearsal/CHANGELOG.md
+          version: "${env.RELEASE_VERSION}"
+          show_scopes: true
+          show_hashes: false
+      - run: esh scripts/release/check-changelog.esh target/release-rehearsal/CHANGELOG.md "$RELEASE_VERSION"

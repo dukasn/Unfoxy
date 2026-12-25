@@ -1,0 +1,25 @@
+#!/usr/bin/env esh
+set -euo pipefail
+
+git fetch origin +refs/heads/main:refs/remotes/origin/main --tags
+if [ "$(git rev-parse origin/main)" != "$RELEASE_COMMIT" ]; then
+  echo 'Main advanced; its own CI run will maintain the release proposal.'
+  exit 0
+fi
+
+git config user.name 'github-actions[bot]'
+git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+git config commit.gpgsign false
+git switch --force-create "$RELEASE_BRANCH" "$RELEASE_COMMIT"
+
+evin run --verbose release:propose
+
+git fetch origin +refs/heads/main:refs/remotes/origin/main
+if [ "$(git rev-parse origin/main)" != "$RELEASE_COMMIT" ]; then
+  PR="$(gh pr list --head "$RELEASE_BRANCH" --base main --state open --json number --jq '.[0].number // empty')"
+  if [ -n "$PR" ]; then
+    gh pr close "$PR" --comment "Main advanced during release reconciliation; the latest main run will recreate the proposal if appropriate."
+  fi
+  echo 'Main advanced during proposal reconciliation; retry after its CI completes.' >&2
+  exit 1
+fi

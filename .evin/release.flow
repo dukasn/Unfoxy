@@ -1,0 +1,10 @@
+#!evin/v1
+namespace:
+  name: release
+  description: "Release engineering, PR proposals, rehearsal, and GitHub Release publication"
+
+include:
+  - release/proposal.flow
+  - release/rehearsal.flow
+  - release/ci.flow
+  - release/pub.flow

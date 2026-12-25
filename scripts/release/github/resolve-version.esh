@@ -1,0 +1,39 @@
+#!/usr/bin/env esh
+set -euo pipefail
+
+VERSION="$(json -g version package.json)"
+assert [ -n "$VERSION" ] "workspace version is missing from package.json"
+
+for PKG in \
+  packages/shared/package.json \
+  packages/parser/package.json \
+  packages/extractor/package.json \
+  packages/extractor-wasm/package.json \
+  packages/muxer/package.json \
+  packages/extension/package.json \
+  packages/extension/public/manifest.json
+do
+  PKG_VERSION="$(json -g version "$PKG")"
+  assert [ "$VERSION" = "$PKG_VERSION" ] "version mismatch: package.json=$VERSION, $PKG=$PKG_VERSION"
+done
+
+if [ -f .evin/workspace.flow ]; then
+  FLOW_VERSION="$(grep -E '^[[:space:]]+version:[[:space:]]*"' .evin/workspace.flow | head -n 1 | cut -d '"' -f 2)"
+  assert [ -n "$FLOW_VERSION" ] "workspace version is missing from .evin/workspace.flow"
+  assert [ "$VERSION" = "$FLOW_VERSION" ] "version mismatch: package.json=$VERSION, .evin/workspace.flow=$FLOW_VERSION"
+fi
+
+if ! echo "$VERSION" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+  echo "Invalid stable release version: $VERSION" >&2
+  exit 1
+fi
+
+if [ -n "${GITHUB_ENV:-}" ]; then
+  echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+  echo "RELEASE_TAG=v$VERSION" >> "$GITHUB_ENV"
+fi
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+  echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+fi
+echo "$VERSION"

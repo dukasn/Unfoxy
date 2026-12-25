@@ -1,0 +1,22 @@
+#!/usr/bin/env esh
+set -euo pipefail
+
+git fetch origin +refs/heads/main:refs/remotes/origin/main --tags
+
+COUNT="$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$RELEASE_COMMIT/pulls?per_page=100" --jq '.[]' | jq -s '[.[] | select(.base.ref == "main" and .head.ref == env.RELEASE_BRANCH and .head.repo.full_name == env.GITHUB_REPOSITORY and .merged_at != null and .merge_commit_sha == env.RELEASE_COMMIT)] | length')"
+if [ "$COUNT" -eq 0 ]; then
+  exit 0
+fi
+
+VERSION="$(json -g version package.json)"
+TAG="v$VERSION"
+if ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+  echo "Merged release commit $RELEASE_COMMIT is missing tag $TAG" >&2
+  exit 1
+fi
+
+RELEASE_COUNT="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]' | jq -s --arg tag "$TAG" '[.[] | select(.tag_name == $tag and .draft == false)] | length')"
+if [ "$RELEASE_COUNT" -ne 1 ]; then
+  echo "Merged release tag $TAG is not published as a non-draft GitHub release" >&2
+  exit 1
+fi

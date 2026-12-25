@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Exact main commit SHA to process (must have passed CI)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-automation
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Reconcile release and proposal
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN || github.token }}
+      GITHUB_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN || github.token }}
+      RELEASE_COMMIT: ${{ inputs.commit || github.event.workflow_run.head_sha }}
+      RELEASE_BRANCH: release/next
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_BOT_TOKEN || github.token }}
+      - uses: jdx/mise-action@v2
+      - name: Require exact successful main push CI
+        run: mise exec -- evin run --verbose release:ci:require
+      - name: Identify merged release proposal
+        id: proposal
+        run: mise exec -- evin run --verbose release:ci:proposal
+      - name: Install workspace dependencies
+        run: npm ci
+      - name: Determine merged release version
+        if: steps.proposal.outputs.merged == '1'
+        run: mise exec -- evin run --verbose release:ci:state
+      - name: Export merged release notes
+        if: steps.proposal.outputs.merged == '1'
+        run: mise exec -- evin run --verbose release:notes
+      - name: Build and stage release archives
+        if: steps.proposal.outputs.merged == '1'
+        run: mise exec -- evin run --verbose release:archives
+      - name: Create annotated tag and publish GitHub Release
+        if: steps.proposal.outputs.merged == '1'
+        run: mise exec -- evin run --verbose release:pub:merged
+      - name: Verify merged releases are published
+        run: mise exec -- evin run --verbose release:ci:audit
+      - name: Reconcile release proposal PR
+        run: mise exec -- evin run --verbose release:ci:reconcile
