@@ -1,0 +1,25 @@
+#!evin/v1
+module:
+  name: muxer
+
+tasks:
+  typecheck:
+    stage: Check
+    description: "Type-check @unfoxy/muxer"
+    presets: [node]
+    needs: [shared:typecheck]
+    run: npm run typecheck
+
+  test:
+    stage: Test
+    description: "Run muxer unit tests"
+    presets: [node]
+    needs: [typecheck]
+    run: npm run test
+
+  build:
+    stage: Build
+    description: "Build @unfoxy/muxer outputs"
+    presets: [node]
+    needs: [typecheck]
+    run: npm run build
