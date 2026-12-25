@@ -1,0 +1,77 @@
+{
+  "manifest_version": 3,
+  "name": "Unfoxy",
+  "version": "0.1.0",
+  "description": "Firefox-first video downloader for direct, HLS, DASH, and experimental site extraction.",
+  "icons": {
+    "48": "icons/logo-acorn-minimal.svg",
+    "96": "icons/logo-acorn-minimal.svg",
+    "128": "icons/logo-acorn-minimal.svg"
+  },
+  "permissions": [
+    "downloads",
+    "scripting",
+    "storage",
+    "tabs",
+    "theme",
+    "webRequest",
+    "webRequestBlocking",
+    "webRequestFilterResponse"
+  ],
+  "optional_permissions": ["cookies"],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": ["background.js"],
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["blob-manifest-hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["blob-manifest-relay.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED",
+      "all_frames": true
+    }
+  ],
+  "action": {
+    "default_title": "Unfoxy — Detected Streams",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/sym-fox-chevron.svg",
+      "32": "icons/sym-fox-chevron.svg"
+    },
+    "theme_icons": [
+      {
+        "light": "icons/sym-fox-chevron-light.svg",
+        "dark": "icons/sym-fox-chevron-dark.svg",
+        "size": 16
+      },
+      {
+        "light": "icons/sym-fox-chevron-light.svg",
+        "dark": "icons/sym-fox-chevron-dark.svg",
+        "size": 32
+      }
+    ]
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'self';"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "unfoxy@dukasn.dev",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  }
+}

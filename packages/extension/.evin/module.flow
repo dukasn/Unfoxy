@@ -1,0 +1,44 @@
+#!evin/v1
+module:
+  name: extension
+  include: [.evin/package.flow]
+
+tasks:
+  typecheck:
+    stage: Check
+    description: "Type-check @unfoxy/extension with Firefox WebExtension types"
+    presets: [node]
+    needs: [shared:typecheck, parser:typecheck, extractor:typecheck, extractor-wasm:typecheck, muxer:typecheck]
+    steps:
+      - run: npx tsc -b
+
+  build:
+    stage: Build
+    description: "Bundle extension entry points and static assets into dist/ (dev sourcemaps)"
+    presets: [node]
+    needs: [typecheck]
+    steps:
+      - run: node scripts/build.mjs
+
+  build-prod:
+    stage: Build
+    description: "Bundle minified production extension assets into dist/ without sourcemaps"
+    presets: [node]
+    needs: [typecheck]
+    steps:
+      - run: node scripts/build.mjs --prod
+
+  lint:
+    stage: Check
+    description: "Validate built Firefox extension with web-ext lint"
+    presets: [node]
+    needs: [build]
+    steps:
+      - run: npx web-ext lint --source-dir dist
+
+  dev:
+    stage: Dev
+    description: "Watch bundle and launch Firefox live reload via web-ext run"
+    presets: [node]
+    steps:
+      - run: node scripts/dev.mjs

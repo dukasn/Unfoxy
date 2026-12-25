@@ -1,0 +1,29 @@
+{
+  "name": "@unfoxy/extension",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vitest run --config ../../vitest.config.ts packages/extension",
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "lint": "web-ext lint --source-dir dist",
+    "smoke:firefox": "node scripts/smoke-firefox.mjs",
+    "smoke:site": "node scripts/smoke-firefox.mjs",
+    "dev": "node scripts/dev.mjs"
+  },
+  "dependencies": {
+    "@unfoxy/extractor": "*",
+    "@unfoxy/extractor-wasm": "*",
+    "@unfoxy/muxer": "*",
+    "@unfoxy/parser": "*",
+    "@unfoxy/shared": "*"
+  },
+  "devDependencies": {
+    "@types/firefox-webext-browser": "^143.0.1",
+    "esbuild": "^0.28.2",
+    "web-ext": "^10.10.0"
+  }
+}

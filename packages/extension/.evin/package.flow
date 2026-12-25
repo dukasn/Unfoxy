@@ -1,0 +1,74 @@
+#!evin/v1
+namespace:
+  name: pkg
+  description: "Firefox WebExtension packaging, verification, and AMO signing tasks"
+
+tasks:
+  lint-prod:
+    stage: Package
+    description: "Validate the production extension bundle with web-ext lint"
+    presets: [node]
+    needs: [extension:build-prod]
+    steps:
+      - run: npx web-ext lint --source-dir dist
+
+  zip:
+    stage: Package
+    description: "Package production bundle as a .zip archive for AMO upload"
+    presets: [node]
+    needs: [lint-prod]
+    steps:
+      - run: npx web-ext build --source-dir dist --artifacts-dir web-ext-artifacts --overwrite-dest
+
+  xpi:
+    stage: Package
+    description: "Package production bundle as an unsigned .xpi archive"
+    presets: [node]
+    needs: [lint-prod]
+    steps:
+      - run: 'npx web-ext build --source-dir dist --artifacts-dir web-ext-artifacts --filename "{name}-{version}.xpi" --overwrite-dest'
+
+  verify:
+    stage: Package
+    description: "Verify packaged .zip/.xpi artifacts and confirm no sourcemaps are bundled"
+    presets: [node]
+    needs: [zip, xpi]
+    steps:
+      - run: |
+          node -e '
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const distFiles = fs.readdirSync("dist", { recursive: true });
+          const maps = distFiles.filter((f) => String(f).endsWith(".map"));
+          if (maps.length > 0) {
+            throw new Error("Unexpected sourcemaps in production dist/: " + maps.join(", "));
+          }
+          const artifacts = fs.readdirSync("web-ext-artifacts");
+          const hasZip = artifacts.some((f) => f.endsWith(".zip"));
+          const hasXpi = artifacts.some((f) => f.endsWith(".xpi"));
+          if (!hasZip || !hasXpi) {
+            throw new Error("Missing expected .zip or .xpi artifact in web-ext-artifacts/");
+          }
+          for (const file of artifacts.filter((f) => f.endsWith(".zip") || f.endsWith(".xpi"))) {
+            const full = path.join("web-ext-artifacts", file);
+            const buf = fs.readFileSync(full);
+            if (buf.byteLength < 100 || buf[0] !== 0x50 || buf[1] !== 0x4b) {
+              throw new Error("Invalid archive header for " + full);
+            }
+            console.log("[pkg:verify]", file, buf.byteLength, "bytes");
+          }
+          '
+
+  sign:
+    stage: Publish
+    description: "Sign and build a Mozilla AMO-signed .xpi via web-ext sign"
+    presets: [node]
+    env: [AMO_CHANNEL, AMO_JWT_ISSUER, AMO_JWT_SECRET]
+    needs: [lint-prod]
+    steps:
+      - run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "AMO_JWT_ISSUER and AMO_JWT_SECRET must be set to sign via Mozilla AMO." >&2
+            exit 1
+          fi
+          npx web-ext sign --source-dir dist --artifacts-dir web-ext-artifacts --channel "$AMO_CHANNEL" --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"

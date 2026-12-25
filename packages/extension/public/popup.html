@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Unfoxy</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="panel">
+      <header class="panel-header">
+        <div class="brand">
+          <img src="icons/logo-acorn-minimal.svg" alt="" class="brand-icon" />
+          <h1 class="panel-title">Unfoxy</h1>
+        </div>
+        <button id="refresh-btn" class="acorn-btn acorn-btn-ghost" type="button" title="Refresh detected media">
+          <svg class="header-refresh-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.5 8a5.5 5.5 0 1 1-1.45-3.73M13.5 2.5v2.75h-2.75" />
+          </svg>
+          Refresh
+        </button>
+      </header>
+
+      <div class="panel-separator"></div>
+
+      <section id="streams-container" class="panel-list" aria-live="polite">
+        <p class="empty-state">No media streams detected on this tab.</p>
+      </section>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
