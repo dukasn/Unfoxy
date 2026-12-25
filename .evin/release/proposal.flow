@@ -24,7 +24,7 @@ tasks:
               match: '"version":\s*"([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)"'
               write: '"version": "${version}"'
             - path: .evin/workspace.flow
-              match: 'version:\s*"${previous_version}"'
+              match: 'version:\s*"([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)"'
               write: 'version: "${version}"'
           git:
             commit: true
