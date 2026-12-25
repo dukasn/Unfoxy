@@ -1,0 +1,24 @@
+#!evin/v1
+module:
+  name: shared
+
+tasks:
+  typecheck:
+    stage: Check
+    description: "Type-check @unfoxy/shared"
+    presets: [node]
+    run: npm run typecheck
+
+  test:
+    stage: Test
+    description: "Run unit tests for @unfoxy/shared"
+    presets: [node]
+    needs: [typecheck]
+    run: npm run test
+
+  build:
+    stage: Build
+    description: "Build @unfoxy/shared declaration and JS outputs"
+    presets: [node]
+    needs: [typecheck]
+    run: npm run build
