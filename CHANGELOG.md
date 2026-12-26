@@ -1,6 +1,18 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [v0.2.0]
+
+### Bug Fixes
+
+- **extension:** link GitHub repo instead of gecko ID in About UI
+- **extension:** use official Mozilla Acorn 16px SVG icons
+- **extension:** rely on native theme_icons for dark toolbar icon
+
+### Features
+
+- **extension:** add Nova settings page and preferences
+
 ## [v0.1.1]
 
 ### Bug Fixes
