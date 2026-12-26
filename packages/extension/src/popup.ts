@@ -1,6 +1,7 @@
 import { DEFAULT_UNFOXY_PREFERENCES, type DetectedStream, type DownloadProgress, type ExtensionMessage, type UnfoxyPreferences } from '@unfoxy/shared';
 import { syncPopupThemeVariables } from './theme.js';
 import { loadPreferences, maxHeightForQualityCap } from './preferences.js';
+import { createAcornIcon, setAcornIcon, type AcornIconName } from './acorn-icons.js';
 import {
   qualityOptionsForOutput,
   usesDetectedStreamDownloader,
@@ -76,25 +77,6 @@ async function getActiveTab(): Promise<browser.tabs.Tab | null> {
 async function getActiveTabId(): Promise<number | null> {
   const tab = await getActiveTab();
   return tab?.id ?? null;
-}
-
-function createSvgIcon(viewBox: string, pathData: string, className: string): SVGSVGElement {
-  const svgNS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(svgNS, 'svg');
-  svg.setAttribute('viewBox', viewBox);
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('class', className);
-  svg.setAttribute('aria-hidden', 'true');
-
-  const path = document.createElementNS(svgNS, 'path');
-  path.setAttribute('d', pathData);
-  path.setAttribute('stroke', 'currentColor');
-  path.setAttribute('stroke-width', '1.6');
-  path.setAttribute('stroke-linecap', 'round');
-  path.setAttribute('stroke-linejoin', 'round');
-
-  svg.appendChild(path);
-  return svg;
 }
 
 function enableThumbnailPreview(
@@ -211,31 +193,10 @@ function stopThumbnailPreview(video: HTMLVideoElement | null): void {
   if (activePreview === video) activePreview = null;
 }
 
-const ICON_DOWNLOAD_PATH = 'M8 2.25v7.5m0 0-3-3m3 3 3-3M2.75 13.25h10.5';
-const ICON_RETRY_PATH = 'M13.5 8a5.5 5.5 0 1 1-1.45-3.73M13.5 2.5v2.75h-2.75';
-const ICON_CHECK_PATH = 'M3.25 8.5 6.5 11.75 12.75 4.75';
-const ICON_GLOBE_PATH =
-  'M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5ZM1.95 8h12.1M8 1.75c1.75 1.85 2.65 4 2.65 6.25S9.75 12.4 8 14.25M8 1.75C6.25 3.6 5.35 5.75 5.35 8s.9 4.4 2.65 6.25';
-const ICON_SHIELD_PATH =
-  'M8 1.75 2.75 3.85v4.1c0 3.1 2.2 5.45 5.25 6.3 3.05-.85 5.25-3.2 5.25-6.3v-4.1L8 1.75Z';
-const ICON_INFO_PATH =
-  'M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5ZM8 7.25v3.5M8 5.15h.01';
-
-function createDownloadIcon(): SVGSVGElement {
-  return createSvgIcon('0 0 16 16', ICON_DOWNLOAD_PATH, 'action-icon');
-}
-
-function updateSvgIconPath(svg: SVGSVGElement, pathData: string): void {
-  const path = svg.querySelector('path');
-  if (path) {
-    path.setAttribute('d', pathData);
-  }
-}
-
 function renderEmptyPanelState(
   container: HTMLElement,
   options: {
-    iconPath: string;
+    icon: AcornIconName;
     title: string;
     description: string;
     actions?: HTMLElement[];
@@ -247,7 +208,7 @@ function renderEmptyPanelState(
   const iconBox = document.createElement('div');
   iconBox.className = 'empty-panel-icon';
   iconBox.setAttribute('aria-hidden', 'true');
-  iconBox.appendChild(createSvgIcon('0 0 16 16', options.iconPath, ''));
+  iconBox.appendChild(createAcornIcon(options.icon, ''));
 
   const heading = document.createElement('p');
   heading.className = 'empty-panel-title';
@@ -311,7 +272,7 @@ async function renderEmptyState(): Promise<void> {
   const view = resolveEmptyTabView({ tabUrl: activeTab?.url, hasWebsiteAccess });
   if (view.kind === 'no-public-page') {
     renderEmptyPanelState(streamsContainer, {
-      iconPath: ICON_GLOBE_PATH,
+      icon: 'globe',
       title: view.title,
       description: view.description,
     });
@@ -337,7 +298,7 @@ async function renderEmptyState(): Promise<void> {
       grantBtn.disabled = false;
     });
     renderEmptyPanelState(streamsContainer, {
-      iconPath: ICON_SHIELD_PATH,
+      icon: 'shield',
       title: view.title,
       description: view.description,
       actions: [grantBtn],
@@ -387,7 +348,7 @@ function appendDownloadControls(
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'acorn-btn acorn-btn-secondary';
-  const downloadIcon = createDownloadIcon();
+  const downloadIcon = createAcornIcon('download', 'action-icon');
   const operationSpinner = document.createElement('span');
   operationSpinner.className = 'operation-spinner';
   operationSpinner.setAttribute('aria-hidden', 'true');
@@ -440,13 +401,13 @@ function appendDownloadControls(
     button.disabled = view.disabled;
     operationSpinner.style.display = view.busy ? 'inline-block' : 'none';
     downloadIcon.style.display = view.busy ? 'none' : '';
-    updateSvgIconPath(
+    setAcornIcon(
       downloadIcon,
       operationState.phase === 'failed'
-        ? ICON_RETRY_PATH
+        ? 'retry'
         : operationState.phase === 'complete'
-          ? ICON_CHECK_PATH
-          : ICON_DOWNLOAD_PATH,
+          ? 'check'
+          : 'download',
     );
     button.classList.toggle('is-operation-busy', view.busy);
     button.classList.toggle('is-cancel-action', view.cancelAction);
@@ -727,7 +688,7 @@ function appendDownloadControls(
           retryBtn.type = 'button';
           retryBtn.className = 'acorn-btn acorn-btn-secondary';
           retryBtn.append(
-            createSvgIcon('0 0 16 16', ICON_RETRY_PATH, 'action-icon'),
+            createAcornIcon('retry', 'action-icon'),
             document.createTextNode(cancelRequested ? 'Inspect again' : 'Try again'),
           );
           retryBtn.addEventListener('click', () => {
@@ -769,7 +730,7 @@ function appendDownloadControls(
         const iconBox = document.createElement('div');
         iconBox.className = 'empty-panel-icon';
         iconBox.setAttribute('aria-hidden', 'true');
-        iconBox.appendChild(createSvgIcon('0 0 16 16', ICON_INFO_PATH, ''));
+        iconBox.appendChild(createAcornIcon('info', ''));
         const heading = document.createElement('p');
         heading.className = 'empty-panel-title';
         heading.textContent = cancelRequested

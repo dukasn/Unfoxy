@@ -11,6 +11,7 @@ The experimental bundled site extractor includes these runtime components:
   (MIT), and PyCryptodome (BSD and public domain).
 - Bundled Python wheels: Mutagen (GPL-2.0-or-later), websockets
   (BSD-3-Clause), and yt-dlp-ejs (Unlicense, MIT, and ISC).
+- Extension UI icons: Mozilla Acorn Icons (`FirefoxUX/acorn-icons`, MPL-2.0).
 
 The extension package copies the relevant license files alongside its bundled
 runtime assets; wheel files retain their own metadata and license files.

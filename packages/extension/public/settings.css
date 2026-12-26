@@ -162,10 +162,8 @@ body {
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  fill: currentColor;
+  stroke: none;
 }
 
 .nova-main {

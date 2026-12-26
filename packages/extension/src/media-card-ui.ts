@@ -1,4 +1,5 @@
 import type { MediaCardModel } from './media-card-model.js';
+import { createAcornIcon } from './acorn-icons.js';
 
 export interface ThumbnailProgressNodes {
   thumbnail: HTMLElement;
@@ -7,19 +8,7 @@ export interface ThumbnailProgressNodes {
 }
 
 export function createFallbackThumbnail(): SVGSVGElement {
-  const svgNS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(svgNS, 'svg');
-  svg.setAttribute('viewBox', '0 0 16 16');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('class', 'thumb-fallback');
-  svg.setAttribute('aria-hidden', 'true');
-  const rect = document.createElementNS(svgNS, 'rect');
-  rect.setAttribute('x', '1.75'); rect.setAttribute('y', '3'); rect.setAttribute('width', '12.5'); rect.setAttribute('height', '10');
-  rect.setAttribute('rx', '2'); rect.setAttribute('stroke', 'currentColor'); rect.setAttribute('stroke-width', '1.35');
-  const path = document.createElementNS(svgNS, 'path');
-  path.setAttribute('d', 'M6.75 5.85 10.75 8l-4 2.15V5.85Z'); path.setAttribute('fill', 'currentColor');
-  svg.append(rect, path);
-  return svg;
+  return createAcornIcon('tabs-play', 'thumb-fallback');
 }
 
 export function createMediaCard(
