@@ -167,14 +167,11 @@ function populateStaticDiagnostics(): void {
   const manifest = browser.runtime.getManifest();
   const aboutTitle = document.getElementById('about-version-title');
   const aboutSub = document.getElementById('about-version-sub');
-  const geckoId = (manifest.browser_specific_settings as { gecko?: { id?: string } } | undefined)?.gecko?.id;
   if (aboutTitle) {
     aboutTitle.textContent = `${manifest.name} v${manifest.version}`;
   }
   if (aboutSub) {
-    aboutSub.textContent = geckoId
-      ? `${geckoId} · MIT License · Eduardo M. Santos`
-      : 'MIT License · Eduardo M. Santos';
+    aboutSub.textContent = 'MIT License · Eduardo M. Santos';
   }
 }
 
