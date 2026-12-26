@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Unfoxy",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Firefox-first video downloader for direct, HLS, DASH, and experimental site extraction.",
   "icons": {
     "48": "icons/logo-acorn-minimal.svg",
